@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Soal UAS Latihan PWL</title><style>@page{size:A4;margin:18mm}body{font-family:Segoe UI,Arial,sans-serif;font-size:11pt;line-height:1.45;color:#111}h1{font-size:16pt;text-align:center;margin:2px 0}h2{font-size:13pt;border-bottom:2px solid #333;padding-bottom:2px;margin-top:18px}h3{font-size:11.5pt;margin:12px 0 4px}.c{text-align:center}table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #444;padding:3px 7px;vertical-align:top;font-size:10.5pt}th{background:#e8e8e8}code,pre{font-family:Consolas,monospace;font-size:9.5pt}pre{background:#f3f3f3;border:1px solid #ccc;padding:6px;white-space:pre-wrap}.hd td{border:none;padding:1px 4px}.warn{border-left:4px solid #c00;background:#fff0f0;padding:4px 8px;margin:6px 0}.pb{page-break-before:always}li{margin:2px 0}</style></head><body>
+<div class="c"><b>SOAL LATIHAN UAS (SIMULASI)</b></div>
+<h1>PEMROGRAMAN WEB LANJUT</h1>
+<div class="c">Program Studi Informatika &mdash; Semester Gasal</div><br>
+<table class="hd"><tr><td width="26%">Mata Kuliah</td><td>: Pemrograman Web Lanjut (Laravel 12)</td></tr>
+<tr><td>Studi Kasus</td><td>: Perpustakaan Mini</td></tr>
+<tr><td>Waktu</td><td>: 150 menit</td></tr>
+<tr><td>Sifat Ujian</td><td>: Buku terbuka; akses internet hanya dokumentasi Laravel, Bootstrap, dan MDN</td></tr>
+<tr><td>Pengumpulan</td><td>: Jawaban ditulis di WORD lalu dikonversi ke PDF, ditambah folder proyek (tanpa <code>vendor</code> dan <code>node_modules</code>) dalam ZIP</td></tr>
+<tr><td>Cakupan</td><td>: Environment, Routing, Controller, Blade, Migration, Model, Seeder/Factory, Frontend Integration, Application Deployment</td></tr></table>
+<div class="warn"><b>Catatan:</b> Beri nama database, ZIP, dan PDF sesuai NIM Anda: <code>db_[nim]</code>, <code>[nim].zip</code>, <code>[nim].pdf</code>. Gunakan folder setup <code>uas-perpustakaan</code> sebagai titik awal.</div>
+
+<h2>Schema Relasional</h2>
+<table><tr><th>Tabel</th><th>Kolom</th><th>Keterangan</th></tr>
+<tr><td><b>kategoris</b></td><td>idKategori (PK, auto-increment), namaKategori (string 50)</td><td>Induk</td></tr>
+<tr><td><b>bukus</b></td><td>kodeBuku (PK, string 6), judul (string 150), penulis (string 100), idKategori (FK), stok (integer)</td><td>FK ke kategoris.idKategori</td></tr>
+<tr><td><b>anggotas</b></td><td>nim (PK, string 8), nama (string 100), kota (string 50)</td><td>Induk</td></tr>
+<tr><td><b>peminjamans</b></td><td>idPinjam (PK, auto-increment), nim (FK), kodeBuku (FK), tglPinjam (date), tglKembali (date, boleh null)</td><td>FK ke anggotas.nim dan bukus.kodeBuku</td></tr></table>
+<p>Relasi: satu kategori memiliki banyak buku; satu anggota memiliki banyak peminjaman; satu buku muncul pada banyak peminjaman.</p>
+
+<h2>Soal 1 &mdash; Routing, Layout, dan Blade (Skor 25)</h2>
+<ol type="a"><li>Buat skenario pengiriman data <b>NIM</b> dan <b>Nama</b> melalui form dengan metode POST (halaman form: GET, halaman hasil: POST). Tampilkan hasilnya. <b>(Skor 7)</b></li>
+<li>Buat layout dengan Bootstrap (CDN): <b>Header</b> di atas, <b>Navigation</b> kiri, <b>Content</b> tengah, <b>Sidebar</b> kanan (menampilkan nama dan NIM Anda), dan <b>Footer</b> di bawah. Gunakan sistem grid. <b>(Skor 6)</b></li>
+<li>Terapkan template inheritance: <code>layouts/base</code> sebagai parent; <code>kategori</code>, <code>buku</code>, <code>anggota</code>, dan <code>peminjaman</code> sebagai child yang tampil pada area content. Pisahkan header dan footer sebagai partial. <b>(Skor 6)</b></li>
+<li>Tambahkan vertical navigation untuk keempat child, dengan menu aktif ditandai. <b>(Skor 6)</b></li></ol>
+
+<h2>Soal 2 &mdash; Database, Model, Factory, dan Seeder (Skor 30)</h2>
+<ol type="a"><li>Buat database <code>db_[nim]</code> dan seluruh tabel pada schema memakai <b>migration</b>, lengkap dengan foreign key dan urutan yang benar. <b>(Skor 10)</b></li>
+<li>Buat <b>model</b> untuk setiap tabel (PK non-standar, <code>$fillable</code>) dan definisikan relasi Eloquent dua arah (<code>hasMany</code> / <code>belongsTo</code>). <b>(Skor 10)</b></li>
+<li>Isi <b>minimal 10 data</b> pada setiap tabel memakai <b>factory dan seeder</b>; data <code>peminjamans</code> harus merujuk data yang sudah ada. Jalankan dengan <code>migrate:fresh --seed</code>. <b>(Skor 10)</b></li></ol>
+
+<h2>Soal 3 &mdash; Controller dan View (Skor 15)</h2>
+<ol type="a"><li>Buat <b>CRUD Kategori</b> memakai resource controller: daftar, tambah, ubah, hapus. Validasi: <code>namaKategori</code> wajib, maksimal 50 karakter, unik. Tampilkan pesan error dan pesan sukses. <b>(Skor 10)</b></li>
+<li>Pada halaman daftar peminjaman, tampilkan <b>nama anggota, judul buku, nama kategori, tglPinjam, dan status</b> (&ldquo;Dipinjam&rdquo; jika <code>tglKembali</code> null, selain itu &ldquo;Kembali&rdquo;). Gunakan <b>eager loading</b>. <b>(Skor 5)</b></li></ol>
+
+<h2>Soal 4 &mdash; Frontend Integration (Skor 20)</h2>
+<ol type="a"><li>Buat endpoint <code>GET /api/buku</code> yang mengembalikan JSON daftar buku beserta nama kategori memakai <b>API Resource</b> dan eager loading. Tambahkan <code>GET /api/buku/{kodeBuku}</code> yang mengembalikan 404 JSON bila tidak ditemukan. <b>(Skor 8)</b></li>
+<li>Buat halaman <code>/katalog</code> yang memuat data dari <code>/api/buku</code> memakai <code>fetch</code> (bukan dari Blade), menampilkannya sebagai tabel, dengan: kolom pencarian judul (filter di sisi klien), tulisan &ldquo;Memuat...&rdquo; saat menunggu, pesan kesalahan bila gagal, dan data di-<i>escape</i> agar aman dari XSS. <b>(Skor 12)</b></li></ol>
+
+<h2>Soal 5 &mdash; Application Deployment (Skor 10)</h2>
+<ol type="a"><li>Tuliskan isi <code>.env</code> produksi (<code>.env.production.example</code>) dan jelaskan alasan tiap perubahan penting dibanding <code>.env</code> lokal. <b>(Skor 4)</b></li>
+<li>Buat <code>Dockerfile</code> untuk aplikasi ini dan tuliskan urutan perintah deploy ke server (install dependency, migrate, cache, izin folder, document root). Jelaskan satu masalah umum setelah deploy beserta solusinya. <b>(Skor 6)</b></li></ol>
+
+<h2>Rekap Skor</h2>
+<table><tr><th>Soal</th><th>Topik</th><th>Skor</th></tr><tr><td>1</td><td>Routing, Layout, Blade</td><td>25</td></tr><tr><td>2</td><td>Migration, Model, Factory, Seeder</td><td>30</td></tr><tr><td>3</td><td>Controller, View, Validasi, Eager Loading</td><td>15</td></tr><tr><td>4</td><td>Frontend Integration</td><td>20</td></tr><tr><td>5</td><td>Application Deployment</td><td>10</td></tr><tr><th colspan="2">Total</th><th>100</th></tr></table>
+</body></html>

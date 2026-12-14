@@ -1,0 +1,1449 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Guide Pengerjaan UAS Latihan</title><style>@page{size:A4;margin:16mm}body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.42;color:#111}
+h1{font-size:17pt;text-align:center;margin:2px 0}h2{font-size:13.5pt;border-bottom:2px solid #333;padding-bottom:2px;margin-top:20px;page-break-after:avoid}
+h3{font-size:11.5pt;margin:14px 0 4px;background:#eef;padding:3px 6px;page-break-after:avoid}.c{text-align:center}
+table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #444;padding:3px 7px;vertical-align:top;font-size:10pt}th{background:#e8e8e8}
+code{font-family:Consolas,monospace;font-size:9.3pt;background:#f1f1f1;padding:0 2px}
+pre{font-family:Consolas,monospace;font-size:8.8pt;background:#f7f7f7;border:1px solid #ccc;border-top:none;padding:5px 7px;white-space:pre-wrap;margin:0 0 8px;page-break-inside:auto}
+pre.sh{background:#1e1e1e;color:#e6e6e6;border:1px solid #1e1e1e;border-top:1px solid #1e1e1e;margin:4px 0 8px}
+.cap{font-family:Consolas,monospace;font-size:8.6pt;background:#d9d9d9;border:1px solid #ccc;padding:1px 7px;margin-top:6px;page-break-after:avoid}
+.warn{border-left:4px solid #c00;background:#fff0f0;padding:4px 8px;margin:6px 0}
+.word{border-left:4px solid #06c;background:#eef5ff;padding:4px 8px;margin:6px 0}
+.chk{border-left:4px solid #080;background:#effaef;padding:4px 8px;margin:6px 0}
+.pb{page-break-before:always}li{margin:3px 0}</style></head><body><h1>GUIDE PENGERJAAN DETAIL &mdash; UAS LATIHAN PWL</h1>
+<div class="c">Perpustakaan Mini &bull; Laravel 12 &bull; 150 menit &bull; kode sudah diuji: migrate+seed, 5 feature test (termasuk login &amp; role), curl API</div>
+<div class="warn"><b>Cara pakai:</b> ketik sendiri sambil memahami. Pada ujian, ganti <code>71230988</code> dan "Nama Anda" dengan NIM/nama Anda. Kotak biru = apa yang ditulis di Word. Kotak hijau = cara memastikan langkah berhasil. Nama kelas/berkas boleh berbeda selama konsisten.</div>
+
+<h2>A. Peta Waktu dan Urutan</h2>
+<table><tr><th>Tahap</th><th>Isi</th><th>Menit</th><th>Alasan urutan</th></tr>
+<tr><td>0</td><td>Baca soal, setup, buat file Word</td><td>5</td><td>Pastikan server &amp; DB hidup sebelum mulai</td></tr>
+<tr><td>1</td><td>Soal 2 (migration, model, factory, seeder)</td><td>35</td><td>Soal 3, 4, 6 butuh tabel dan data</td></tr>
+<tr><td>2</td><td>Soal 1 (form, layout, inheritance, nav)</td><td>20</td><td>Layout dipakai halaman lain</td></tr>
+<tr><td>3</td><td>Soal 3 (CRUD kategori, daftar peminjaman)</td><td>15</td><td>Memakai layout &amp; model</td></tr>
+<tr><td>4</td><td>Soal 4 (API + katalog fetch)</td><td>18</td><td>Memakai model &amp; layout</td></tr>
+<tr><td>5</td><td>Soal 6 (autentikasi + otorisasi)</td><td>25</td><td>Dikerjakan setelah semua halaman ada, karena membungkusnya dengan login &amp; role</td></tr>
+<tr><td>6</td><td>Soal 5 (.env produksi, Dockerfile)</td><td>7</td><td>Tulisan saja</td></tr>
+<tr><td>7</td><td>Finalisasi Word, PDF, ZIP, cek ulang</td><td>15</td><td></td></tr>
+<tr><td></td><td>Cadangan</td><td>10</td><td></td></tr></table>
+
+<h2>B. Tahap 0 &mdash; Setup (5 menit)</h2>
+<h3>Langkah 0.1 &mdash; Nyalakan layanan dan buka proyek</h3>
+<ol><li>XAMPP Control Panel: Start <b>Apache</b> dan <b>MySQL</b>.</li><li>Buka folder proyek di VS Code, buka terminal di dalamnya.</li></ol>
+<pre class="sh">cd uas-perpustakaan
+composer install                         # hanya bila folder vendor belum ada
+copy .env.example .env                   # hanya bila .env belum ada
+php artisan key:generate</pre>
+<h3>Langkah 0.2 &mdash; Buat database <code>db_[nim]</code></h3>
+<ol><li>Buka <code>http://localhost/phpmyadmin</code> &rarr; tab <b>Databases</b> &rarr; isi <code>db_71230988</code>, collation <code>utf8mb4_unicode_ci</code> &rarr; Create.<br>Atau lewat terminal: <code>mysql -u root -e "create database db_71230988"</code></li>
+<li>Edit <code>.env</code> (hapus tanda <code>#</code> bila ada):</li></ol>
+<div class="cap">.env</div><pre>DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=db_71230988
+DB_USERNAME=root
+DB_PASSWORD=</pre>
+<pre class="sh">php artisan config:clear
+php artisan migrate:status        # harus tersambung (tabel migrations dibuat bila belum ada)</pre>
+<div class="chk"><b>Cek hasil:</b> Bila muncul "Access denied"/"Connection refused": MySQL belum menyala atau user/password salah. Bila <code>.env</code> diubah tapi tidak terbaca: <code>php artisan config:clear</code>.</div>
+<div class="word"><b>Tulis di Word:</b> Judul "Persiapan"; screenshot phpMyAdmin yang menampilkan database <code>db_[nim]</code>; potongan <code>.env</code> bagian <code>DB_*</code> (tanpa password nyata).</div>
+
+<h2 class="pb">C. Tahap 1 &mdash; Soal 2: Database, Model, Factory, Seeder</h2>
+<h3>Langkah 1.1 &mdash; Rancang urutan dulu (2 menit, di kertas)</h3>
+<p>Lihat FK pada schema: <code>bukus</code> &rarr; <code>kategoris</code>; <code>peminjamans</code> &rarr; <code>anggotas</code> dan <code>bukus</code>. Maka urutan pembuatan: <b>kategoris, anggotas, bukus, peminjamans</b>. Urutan ini dipakai di migration, di seeder, dan saat menulis penjelasan.</p>
+
+<h3>Langkah 1.2 &mdash; Generate file (model + migration + factory + seeder)</h3>
+<pre class="sh">php artisan make:model Kategori   -mf
+php artisan make:model Anggota    -mf
+php artisan make:model Buku       -mf
+php artisan make:model Peminjaman -mf
+php artisan make:seeder KategoriSeeder
+php artisan make:seeder AnggotaSeeder
+php artisan make:seeder BukuSeeder
+php artisan make:seeder PeminjamanSeeder</pre>
+<div class="warn"><b>Jebakan nama tabel.</b> Laravel membuat nama tabel jamak berbahasa Inggris. <code>Peminjaman</code> menjadi <b>peminjamen</b> (aturan "-man" &rarr; "-men"), sehingga file migration yang tergenerate bernama <code>create_peminjamen_table</code>. Solusi: (1) di migration tulis <code>Schema::create('peminjamans', ...)</code> (nama tabel sesuai schema soal), (2) di model wajib <code>protected $table = 'peminjamans';</code>. Lakukan <b>$table</b> pada semua model agar konsisten. Boleh juga mengganti nama file migration, tapi isi <code>Schema::create</code> yang menentukan.</div>
+<p>Timestamp nama file migration menentukan urutan eksekusi. Karena file dibuat berurutan dari atas, urutannya sudah induk &rarr; anak. Bila urutan salah, ubah angka timestamp di nama file agar <b>kategoris &lt; anggotas &lt; bukus &lt; peminjamans</b>.</p>
+
+<h3>Langkah 1.3 &mdash; Isi 4 file migration (Soal 2a)</h3>
+<p>Ganti isi method <code>up()</code> / <code>down()</code> pada tiap file. Poin penting: <code>$table-&gt;id('idKategori')</code> (PK auto-increment dengan nama kolom sendiri); <code>-&gt;string('nim', 8)-&gt;primary()</code> (PK string); FK memakai tipe yang <b>sama persis</b> dengan kolom induk (bigInteger unsigned untuk <code>id()</code>, string(n) untuk PK string).</p>
+<div class="cap">database/migrations/2026_01_01_000001_create_kategoris_table.php</div><pre>&lt;?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('kategoris', function (Blueprint $table) {
+            $table-&gt;id('idKategori');
+            $table-&gt;string('namaKategori', 50)-&gt;unique();
+            $table-&gt;timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('kategoris');
+    }
+};</pre>
+<div class="cap">database/migrations/2026_01_01_000002_create_anggotas_table.php</div><pre>&lt;?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('anggotas', function (Blueprint $table) {
+            $table-&gt;string('nim', 8)-&gt;primary();
+            $table-&gt;string('nama', 100);
+            $table-&gt;string('kota', 50);
+            $table-&gt;timestamps();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('anggotas');
+    }
+};</pre>
+<div class="cap">database/migrations/2026_01_01_000003_create_bukus_table.php</div><pre>&lt;?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('bukus', function (Blueprint $table) {
+            $table-&gt;string('kodeBuku', 6)-&gt;primary();
+            $table-&gt;string('judul', 150);
+            $table-&gt;string('penulis', 100);
+            $table-&gt;unsignedBigInteger('idKategori');
+            $table-&gt;integer('stok')-&gt;default(0);
+            $table-&gt;timestamps();
+
+            $table-&gt;foreign('idKategori')-&gt;references('idKategori')-&gt;on('kategoris')
+                -&gt;cascadeOnUpdate()-&gt;cascadeOnDelete();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('bukus');
+    }
+};</pre>
+<div class="cap">database/migrations/2026_01_01_000004_create_peminjamans_table.php</div><pre>&lt;?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('peminjamans', function (Blueprint $table) {
+            $table-&gt;id('idPinjam');
+            $table-&gt;string('nim', 8);
+            $table-&gt;string('kodeBuku', 6);
+            $table-&gt;date('tglPinjam');
+            $table-&gt;date('tglKembali')-&gt;nullable();
+            $table-&gt;timestamps();
+
+            $table-&gt;foreign('nim')-&gt;references('nim')-&gt;on('anggotas')
+                -&gt;cascadeOnUpdate()-&gt;cascadeOnDelete();
+            $table-&gt;foreign('kodeBuku')-&gt;references('kodeBuku')-&gt;on('bukus')
+                -&gt;cascadeOnUpdate()-&gt;cascadeOnDelete();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('peminjamans');
+    }
+};</pre>
+<pre class="sh">php artisan migrate:fresh</pre>
+<div class="chk"><b>Cek hasil:</b> Semua migration berstatus DONE. Di phpMyAdmin buka database &rarr; tab <b>Designer</b>: terlihat garis relasi bukus&rarr;kategoris, peminjamans&rarr;anggotas &amp; bukus. Error "Foreign key constraint is incorrectly formed" = urutan salah atau tipe kolom FK tidak sama dengan kolom induk.</div>
+<div class="word"><b>Tulis di Word:</b> Soal 2a: perintah <code>make:model -mf</code>, keempat isi <code>up()</code>, output <code>migrate:fresh</code>, screenshot Designer/struktur tabel. Jelaskan: induk dimigrate dulu agar FK valid; <code>cascadeOnUpdate/Delete</code> menjaga integritas.</div>
+
+<h3>Langkah 1.4 &mdash; Isi 4 model dan relasi (Soal 2b)</h3>
+<p>Setiap model: <code>$table</code>, <code>$primaryKey</code>, <code>$fillable</code>. Khusus PK string (<b>Anggota, Buku</b>) tambah <code>$incrementing = false</code> dan <code>$keyType = 'string'</code>. Relasi: sisi FK memakai <code>belongsTo(Model, 'kolomFK', 'kolomPK-induk')</code>, sisi induk <code>hasMany(Model, 'kolomFK', 'kolomPK-induk')</code>. Tanpa argumen kedua/ketiga Laravel menebak <code>kategori_id</code>/<code>id</code> dan relasi menjadi kosong.</p>
+<div class="cap">app/Models/Kategori.php</div><pre>&lt;?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Kategori extends Model
+{
+    use HasFactory;
+
+    protected $table = 'kategoris';
+    protected $primaryKey = 'idKategori';
+    protected $fillable = ['namaKategori'];
+
+    public function bukus(): HasMany
+    {
+        return $this-&gt;hasMany(Buku::class, 'idKategori', 'idKategori');
+    }
+}</pre>
+<div class="cap">app/Models/Anggota.php</div><pre>&lt;?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Anggota extends Model
+{
+    use HasFactory;
+
+    protected $table = 'anggotas';
+    protected $primaryKey = 'nim';
+    public $incrementing = false;
+    protected $keyType = 'string';
+    protected $fillable = ['nim', 'nama', 'kota'];
+
+    public function peminjamans(): HasMany
+    {
+        return $this-&gt;hasMany(Peminjaman::class, 'nim', 'nim');
+    }
+}</pre>
+<div class="cap">app/Models/Buku.php</div><pre>&lt;?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Buku extends Model
+{
+    use HasFactory;
+
+    protected $table = 'bukus';
+    protected $primaryKey = 'kodeBuku';
+    public $incrementing = false;
+    protected $keyType = 'string';
+    protected $fillable = ['kodeBuku', 'judul', 'penulis', 'idKategori', 'stok'];
+
+    public function kategori(): BelongsTo
+    {
+        return $this-&gt;belongsTo(Kategori::class, 'idKategori', 'idKategori');
+    }
+
+    public function peminjamans(): HasMany
+    {
+        return $this-&gt;hasMany(Peminjaman::class, 'kodeBuku', 'kodeBuku');
+    }
+}</pre>
+<div class="cap">app/Models/Peminjaman.php</div><pre>&lt;?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Peminjaman extends Model
+{
+    use HasFactory;
+
+    // Pluralisasi otomatis Laravel menghasilkan "peminjamen" -&gt; WAJIB set $table
+    protected $table = 'peminjamans';
+    protected $primaryKey = 'idPinjam';
+    protected $fillable = ['nim', 'kodeBuku', 'tglPinjam', 'tglKembali'];
+
+    public function anggota(): BelongsTo
+    {
+        return $this-&gt;belongsTo(Anggota::class, 'nim', 'nim');
+    }
+
+    public function buku(): BelongsTo
+    {
+        return $this-&gt;belongsTo(Buku::class, 'kodeBuku', 'kodeBuku');
+    }
+}</pre>
+<div class="chk"><b>Cek hasil:</b> Uji relasi: <code>php artisan tinker</code> lalu setelah seeding (Langkah 1.6) jalankan <code>App\Models\Peminjaman::with("anggota","buku.kategori")->first()</code>. Bila relasi <code>null</code>, periksa argumen kolom pada relasi dan <code>$keyType</code>.</div>
+<div class="word"><b>Tulis di Word:</b> Soal 2b: keempat model lengkap, serta diagram/tabel relasi dalam kalimat ("Kategori hasMany Buku; Buku belongsTo Kategori; ..."). Jelaskan fungsi <code>$fillable</code> (mass assignment) dan <code>$incrementing=false</code> (PK string).</div>
+
+<h3>Langkah 1.5 &mdash; Isi 4 factory (Soal 2c, bagian 1)</h3>
+<p>Aturan emas: (1) <b>jangan</b> mengisi kolom auto-increment (<code>idKategori</code>, <code>idPinjam</code>); (2) panjang data = panjang kolom: NIM 8 digit via <code>numerify('########')</code>, kode buku 6 karakter via <code>bothify('BK####')</code>; (3) kolom <code>unique</code>/PK pakai <code>fake()->unique()</code>; (4) FK diambil dari data induk yang sudah ada &rarr; ambil <b>nilai kolom</b> (<code>->idKategori</code>, <code>->nim</code>, <code>->kodeBuku</code>), bukan objeknya.</p>
+<div class="cap">database/factories/KategoriFactory.php</div><pre>&lt;?php
+
+namespace Database\Factories;
+
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+class KategoriFactory extends Factory
+{
+    public function definition(): array
+    {
+        return [
+            'namaKategori' =&gt; fake()-&gt;unique()-&gt;words(2, true),
+        ];
+    }
+}</pre>
+<div class="cap">database/factories/AnggotaFactory.php</div><pre>&lt;?php
+
+namespace Database\Factories;
+
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+class AnggotaFactory extends Factory
+{
+    public function definition(): array
+    {
+        return [
+            'nim'  =&gt; fake()-&gt;unique()-&gt;numerify('########'),   // tepat 8 digit
+            'nama' =&gt; fake()-&gt;name(),
+            'kota' =&gt; fake()-&gt;city(),
+        ];
+    }
+}</pre>
+<div class="cap">database/factories/BukuFactory.php</div><pre>&lt;?php
+
+namespace Database\Factories;
+
+use App\Models\Kategori;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+class BukuFactory extends Factory
+{
+    public function definition(): array
+    {
+        return [
+            'kodeBuku'   =&gt; fake()-&gt;unique()-&gt;bothify('BK####'),  // 6 karakter
+            'judul'      =&gt; fake()-&gt;sentence(3),
+            'penulis'    =&gt; fake()-&gt;name(),
+            'idKategori' =&gt; Kategori::inRandomOrder()-&gt;first()-&gt;idKategori,
+            'stok'       =&gt; fake()-&gt;numberBetween(1, 20),
+        ];
+    }
+}</pre>
+<div class="cap">database/factories/PeminjamanFactory.php</div><pre>&lt;?php
+
+namespace Database\Factories;
+
+use App\Models\Anggota;
+use App\Models\Buku;
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+class PeminjamanFactory extends Factory
+{
+    public function definition(): array
+    {
+        $pinjam = fake()-&gt;dateTimeBetween('-60 days', '-10 days');
+
+        return [
+            // idPinjam auto-increment: JANGAN diisi
+            'nim'        =&gt; Anggota::inRandomOrder()-&gt;first()-&gt;nim,
+            'kodeBuku'   =&gt; Buku::inRandomOrder()-&gt;first()-&gt;kodeBuku,
+            'tglPinjam'  =&gt; $pinjam-&gt;format('Y-m-d'),
+            'tglKembali' =&gt; fake()-&gt;boolean(60)
+                ? (clone $pinjam)-&gt;modify('+7 days')-&gt;format('Y-m-d')
+                : null,
+        ];
+    }
+}</pre>
+
+<h3>Langkah 1.6 &mdash; Seeder dan jalankan (Soal 2c, bagian 2)</h3>
+<p>Empat seeder identik polanya (ganti nama model). Contoh <code>KategoriSeeder</code>; untuk Anggota/Buku/Peminjaman ganti <code>Kategori</code> menjadi nama modelnya (<code>use AppModelsBuku;</code>, <code>Buku::factory()-&gt;count(10)-&gt;create();</code>). Lalu daftarkan di <code>DatabaseSeeder</code> dengan urutan induk &rarr; anak.</p>
+<div class="cap">database/seeders/KategoriSeeder.php</div><pre>&lt;?php
+
+namespace Database\Seeders;
+
+use App\Models\Kategori;
+use Illuminate\Database\Seeder;
+
+class KategoriSeeder extends Seeder
+{
+    public function run(): void
+    {
+        Kategori::factory()-&gt;count(10)-&gt;create();
+    }
+}</pre>
+<div class="cap">database/seeders/DatabaseSeeder.php</div><pre>&lt;?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // Urutan penting: induk dulu, anak kemudian
+        $this-&gt;call([
+            KategoriSeeder::class,
+            AnggotaSeeder::class,
+            BukuSeeder::class,
+            PeminjamanSeeder::class,
+        ]);
+    }
+}
+</pre>
+<pre class="sh">php artisan migrate:fresh --seed</pre>
+<div class="chk"><b>Cek hasil:</b> Tidak ada error. Verifikasi jumlah: <code>php artisan tinker</code> &rarr; <code>App\Models\Kategori::count()</code>, <code>Anggota</code>, <code>Buku</code>, <code>Peminjaman</code> semuanya &ge; 10. Error "Data too long for column" = panjang string factory melebihi kolom. Error "Integrity constraint ... foreign key" = seeder anak berjalan sebelum induk. Error "Trying to get property of non-object" di factory = tabel induk masih kosong.</div>
+<div class="word"><b>Tulis di Word:</b> Soal 2c: factory + seeder + <code>DatabaseSeeder</code>, perintah <code>migrate:fresh --seed</code>, screenshot isi tiap tabel di phpMyAdmin (baris &ge; 10, terlihat jumlah). Jelaskan: factory menghasilkan data acak sesuai tipe kolom; seeder memanggil factory; urutan induk dulu.</div>
+
+<h2 class="pb">D. Tahap 2 &mdash; Soal 1: Routing, Layout, Template Inheritance</h2>
+<h3>Langkah 2.1 &mdash; Soal 1a: form POST NIM dan Nama</h3>
+<pre class="sh">php artisan make:controller FormController</pre>
+<p>Dua route: GET menampilkan form, POST menerima isi form. Route POST ditaruh pada halaman hasil. Import controller dengan <code>use</code> (tanpa ini terjadi "Class not found").</p>
+<div class="cap">app/Http/Controllers/FormController.php</div><pre>&lt;?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+
+class FormController extends Controller
+{
+    public function form()
+    {
+        return view('form');
+    }
+
+    public function hasil(Request $request)
+    {
+        $data = $request-&gt;validate([
+            'nim'  =&gt; 'required|digits:8',
+            'nama' =&gt; 'required|string|max:100',
+        ]);
+
+        return view('hasil', $data);   // $nim dan $nama tersedia di view
+    }
+}</pre>
+<p>Buat file route (bagian ini dilanjutkan di langkah berikut; di akhir isi <code>routes/web.php</code> seperti di bawah).</p>
+<div class="cap">routes/web.php</div><pre>&lt;?php
+
+use App\Http\Controllers\AnggotaController;
+use App\Http\Controllers\BukuController;
+use App\Http\Controllers\FormController;
+use App\Http\Controllers\KategoriController;
+use App\Http\Controllers\PeminjamanController;
+use Illuminate\Support\Facades\Route;
+
+Route::redirect('/', '/kategori');
+
+// Soal 1a
+Route::get('/form', [FormController::class, 'form'])-&gt;name('form');
+Route::post('/hasil', [FormController::class, 'hasil'])-&gt;name('hasil');
+
+// Soal 1c + 3
+Route::resource('kategori', KategoriController::class)-&gt;except('show');
+Route::get('/buku', [BukuController::class, 'index'])-&gt;name('buku.index');
+Route::get('/anggota', [AnggotaController::class, 'index'])-&gt;name('anggota.index');
+Route::get('/peminjaman', [PeminjamanController::class, 'index'])-&gt;name('peminjaman.index');
+
+// Soal 4b
+Route::view('/katalog', 'katalog')-&gt;name('katalog');
+</pre>
+<p>View form dan hasil (keduanya memakai layout dari Langkah 2.2; kerjakan 2.2 dulu bila ingin langsung tampil rapi). <code>@csrf</code> wajib, tanpa itu muncul <b>419 Page Expired</b>.</p>
+<div class="cap">resources/views/form.blade.php</div><pre>@extends('layouts.base')
+@section('title', 'Form')
+@section('content')
+&lt;h1 class="h4"&gt;Form NIM dan Nama&lt;/h1&gt;
+@if ($errors-&gt;any())
+    &lt;div class="alert alert-danger"&gt;
+        &lt;ul class="mb-0"&gt;@foreach ($errors-&gt;all() as $e)&lt;li&gt;{{ $e }}&lt;/li&gt;@endforeach&lt;/ul&gt;
+    &lt;/div&gt;
+@endif
+&lt;form action="{{ route('hasil') }}" method="post"&gt;
+    @csrf
+    &lt;div class="mb-3"&gt;
+        &lt;label class="form-label"&gt;NIM&lt;/label&gt;
+        &lt;input type="text" name="nim" class="form-control" value="{{ old('nim') }}"&gt;
+    &lt;/div&gt;
+    &lt;div class="mb-3"&gt;
+        &lt;label class="form-label"&gt;Nama&lt;/label&gt;
+        &lt;input type="text" name="nama" class="form-control" value="{{ old('nama') }}"&gt;
+    &lt;/div&gt;
+    &lt;button class="btn btn-primary"&gt;Kirim&lt;/button&gt;
+&lt;/form&gt;
+@endsection</pre>
+<div class="cap">resources/views/hasil.blade.php</div><pre>@extends('layouts.base')
+@section('title', 'Hasil')
+@section('content')
+&lt;h1 class="h4"&gt;Data yang Dikirim&lt;/h1&gt;
+&lt;table class="table table-bordered w-50"&gt;
+    &lt;tr&gt;&lt;th&gt;NIM&lt;/th&gt;&lt;td&gt;{{ $nim }}&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th&gt;Nama&lt;/th&gt;&lt;td&gt;{{ $nama }}&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;a href="{{ route('form') }}" class="btn btn-secondary"&gt;Kembali&lt;/a&gt;
+@endsection</pre>
+<div class="chk"><b>Cek hasil:</b> Buka <code>http://127.0.0.1:8000/form</code> (<code>php artisan serve</code>), isi NIM 8 digit dan nama, kirim &rarr; halaman hasil menampilkan keduanya. Kosongkan NIM &rarr; kembali ke form dengan pesan error. <code>php artisan route:list</code> menampilkan <code>GET form</code> dan <code>POST hasil</code>.</div>
+<div class="word"><b>Tulis di Word:</b> Soal 1a: kode route, controller, kedua view; screenshot form terisi dan halaman hasil. Jelaskan: GET untuk menampilkan, POST untuk mengirim; <code>@csrf</code> melindungi dari CSRF; <code>validate()</code> memeriksa input.</div>
+
+<h3>Langkah 2.2 &mdash; Soal 1b: layout Bootstrap (header, nav kiri, content, sidebar kanan, footer)</h3>
+<p>Bootstrap via CDN pada parent. Grid 12 kolom: <code>col-md-2</code> + <code>col-md-8</code> + <code>col-md-2</code> = 12. Sidebar kanan menampilkan nama &amp; NIM. Header dan footer dipisah ke <code>partials</code> dan dipanggil dengan <code>@include</code>.</p>
+<div class="cap">resources/views/layouts/base.blade.php</div><pre>&lt;!DOCTYPE html&gt;
+&lt;html lang="id"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+    &lt;title&gt;@yield('title', 'Perpustakaan Mini')&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    @include('partials.header')
+
+    &lt;div class="container-fluid my-3"&gt;
+        &lt;div class="row"&gt;
+            &lt;aside class="col-md-2"&gt;
+                @include('partials.nav')
+            &lt;/aside&gt;
+
+            &lt;main class="col-md-8"&gt;
+                @if (session('ok'))
+                    &lt;div class="alert alert-success"&gt;{{ session('ok') }}&lt;/div&gt;
+                @endif
+                @yield('content')
+            &lt;/main&gt;
+
+            &lt;aside class="col-md-2"&gt;
+                &lt;div class="card"&gt;
+                    &lt;div class="card-header"&gt;Right Navigation&lt;/div&gt;
+                    &lt;div class="card-body"&gt;
+                        &lt;p class="mb-1"&gt;Nama: &lt;b&gt;Nama Anda&lt;/b&gt;&lt;/p&gt;
+                        &lt;p class="mb-0"&gt;NIM: &lt;b&gt;71230988&lt;/b&gt;&lt;/p&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+            &lt;/aside&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+
+    @include('partials.footer')
+&lt;/body&gt;
+&lt;/html&gt;
+</pre>
+<div class="cap">resources/views/partials/header.blade.php</div><pre>&lt;header class="bg-dark text-white py-3"&gt;
+    &lt;div class="container-fluid d-flex justify-content-between"&gt;
+        &lt;span class="fs-5"&gt;LEFT HEADER &amp;mdash; Perpustakaan Mini&lt;/span&gt;
+        &lt;span class="fs-5"&gt;RIGHT HEADER&lt;/span&gt;
+    &lt;/div&gt;
+&lt;/header&gt;
+</pre>
+<div class="cap">resources/views/partials/footer.blade.php</div><pre>&lt;footer class="bg-light border-top text-center py-3 mt-4"&gt;
+    FOOTER &amp;copy; 2026 &amp;mdash; Perpustakaan Mini
+&lt;/footer&gt;</pre>
+<div class="word"><b>Tulis di Word:</b> Soal 1b: kode <code>base.blade.php</code> + partial; screenshot layout lengkap (kelima area terlihat, nama &amp; NIM di sidebar). Jelaskan sistem grid Bootstrap (12 kolom, <code>row</code>/<code>col-md-*</code>).</div>
+
+<h3>Langkah 2.3 &mdash; Soal 1d (dikerjakan sebelum 1c agar child langsung punya menu): vertical navigation</h3>
+<p><code>nav flex-column nav-pills</code> membuat menu vertikal. Menu aktif ditandai dengan <code>request()->routeIs('pola.*')</code>.</p>
+<div class="cap">resources/views/partials/nav.blade.php</div><pre>&lt;div class="nav flex-column nav-pills"&gt;
+    &lt;a href="{{ route('kategori.index') }}"   class="nav-link {{ request()-&gt;routeIs('kategori.*') ? 'active' : '' }}"&gt;Kategori&lt;/a&gt;
+    &lt;a href="{{ route('buku.index') }}"       class="nav-link {{ request()-&gt;routeIs('buku.*') ? 'active' : '' }}"&gt;Buku&lt;/a&gt;
+    &lt;a href="{{ route('anggota.index') }}"    class="nav-link {{ request()-&gt;routeIs('anggota.*') ? 'active' : '' }}"&gt;Anggota&lt;/a&gt;
+    &lt;a href="{{ route('peminjaman.index') }}" class="nav-link {{ request()-&gt;routeIs('peminjaman.*') ? 'active' : '' }}"&gt;Peminjaman&lt;/a&gt;
+    &lt;hr&gt;
+    &lt;a href="{{ route('form') }}"    class="nav-link {{ request()-&gt;routeIs('form') ? 'active' : '' }}"&gt;Form&lt;/a&gt;
+    &lt;a href="{{ route('katalog') }}" class="nav-link {{ request()-&gt;routeIs('katalog') ? 'active' : '' }}"&gt;Katalog (API)&lt;/a&gt;
+&lt;/div&gt;
+</pre>
+
+<h3>Langkah 2.4 &mdash; Soal 1c: child extends base</h3>
+<p>Setiap child hanya berisi <code>@extends('layouts.base')</code>, <code>@section('title')</code>, dan <code>@section('content')</code>. Empat child: kategori, buku, anggota, peminjaman. Contoh tiga di bawah (kategori ada di Langkah 3 karena berisi CRUD; peminjaman di Langkah 3.5).</p>
+<div class="cap">resources/views/buku/index.blade.php</div><pre>@extends('layouts.base')
+@section('title', 'Buku')
+@section('content')
+&lt;h1 class="h4"&gt;Buku&lt;/h1&gt;
+&lt;table class="table table-striped"&gt;
+    &lt;tr&gt;&lt;th&gt;Kode&lt;/th&gt;&lt;th&gt;Judul&lt;/th&gt;&lt;th&gt;Penulis&lt;/th&gt;&lt;th&gt;Kategori&lt;/th&gt;&lt;th&gt;Stok&lt;/th&gt;&lt;/tr&gt;
+    @foreach ($bukus as $b)
+        &lt;tr&gt;&lt;td&gt;{{ $b-&gt;kodeBuku }}&lt;/td&gt;&lt;td&gt;{{ $b-&gt;judul }}&lt;/td&gt;&lt;td&gt;{{ $b-&gt;penulis }}&lt;/td&gt;
+            &lt;td&gt;{{ $b-&gt;kategori-&gt;namaKategori }}&lt;/td&gt;&lt;td&gt;{{ $b-&gt;stok }}&lt;/td&gt;&lt;/tr&gt;
+    @endforeach
+&lt;/table&gt;
+@endsection</pre>
+<div class="cap">resources/views/anggota/index.blade.php</div><pre>@extends('layouts.base')
+@section('title', 'Anggota')
+@section('content')
+&lt;h1 class="h4"&gt;Anggota&lt;/h1&gt;
+&lt;table class="table table-striped"&gt;
+    &lt;tr&gt;&lt;th&gt;NIM&lt;/th&gt;&lt;th&gt;Nama&lt;/th&gt;&lt;th&gt;Kota&lt;/th&gt;&lt;/tr&gt;
+    @foreach ($anggotas as $a)
+        &lt;tr&gt;&lt;td&gt;{{ $a-&gt;nim }}&lt;/td&gt;&lt;td&gt;{{ $a-&gt;nama }}&lt;/td&gt;&lt;td&gt;{{ $a-&gt;kota }}&lt;/td&gt;&lt;/tr&gt;
+    @endforeach
+&lt;/table&gt;
+@endsection</pre>
+<p>Route + controller sederhana untuk menampilkan child buku dan anggota (sekaligus memenuhi Soal 2d bila diminta menampilkan data tabel):</p>
+<div class="cap">app/Http/Controllers/BukuController.php</div><pre>&lt;?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Buku;
+
+class BukuController extends Controller
+{
+    public function index()
+    {
+        $bukus = Buku::with('kategori')-&gt;get();
+
+        return view('buku.index', compact('bukus'));
+    }
+}</pre>
+<div class="cap">app/Http/Controllers/AnggotaController.php</div><pre>&lt;?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Anggota;
+
+class AnggotaController extends Controller
+{
+    public function index()
+    {
+        $anggotas = Anggota::all();
+
+        return view('anggota.index', compact('anggotas'));
+    }
+}</pre>
+<div class="chk"><b>Cek hasil:</b> Klik tiap menu di nav kiri: konten berganti di tengah, header/footer/sidebar tetap, menu yang sedang dibuka berwarna aktif.</div>
+<div class="word"><b>Tulis di Word:</b> Soal 1c &amp; 1d: kode child, <code>nav.blade.php</code>; screenshot keempat halaman child (menu aktif berbeda tiap gambar). Jelaskan: <code>@yield</code> pada parent adalah "lubang", <code>@section</code> pada child mengisinya; <code>@include</code> untuk potongan yang dipakai berulang.</div>
+
+<h2 class="pb">E. Tahap 3 &mdash; Soal 3: Controller dan View</h2>
+<h3>Langkah 3.1 &mdash; Generate controller kategori</h3>
+<pre class="sh">php artisan make:controller KategoriController --resource --model=Kategori</pre>
+<h3>Langkah 3.2 &mdash; Soal 3a: CRUD Kategori (controller)</h3>
+<p>Validasi: <code>required|max:50|unique:kategoris,namaKategori</code>. Pada <b>update</b>, aturan <code>unique</code> harus mengabaikan baris sendiri (<code>Rule::unique(...)->ignore(id, 'kolomPK')</code>), kalau tidak, menyimpan tanpa mengubah nama dianggap duplikat. Route model binding bekerja karena model punya <code>$primaryKey = 'idKategori'</code>.</p>
+<div class="cap">app/Http/Controllers/KategoriController.php</div><pre>&lt;?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Kategori;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class KategoriController extends Controller
+{
+    public function index()
+    {
+        $kategoris = Kategori::orderBy('idKategori')-&gt;get();
+
+        return view('kategori.index', compact('kategoris'));
+    }
+
+    public function create()
+    {
+        return view('kategori.form', ['kategori' =&gt; new Kategori]);
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request-&gt;validate([
+            'namaKategori' =&gt; 'required|max:50|unique:kategoris,namaKategori',
+        ]);
+        Kategori::create($data);
+
+        return redirect()-&gt;route('kategori.index')-&gt;with('ok', 'Kategori ditambahkan.');
+    }
+
+    public function edit(Kategori $kategori)
+    {
+        return view('kategori.form', compact('kategori'));
+    }
+
+    public function update(Request $request, Kategori $kategori)
+    {
+        $data = $request-&gt;validate([
+            'namaKategori' =&gt; [
+                'required', 'max:50',
+                Rule::unique('kategoris', 'namaKategori')-&gt;ignore($kategori-&gt;idKategori, 'idKategori'),
+            ],
+        ]);
+        $kategori-&gt;update($data);
+
+        return redirect()-&gt;route('kategori.index')-&gt;with('ok', 'Kategori diubah.');
+    }
+
+    public function destroy(Kategori $kategori)
+    {
+        $kategori-&gt;delete();
+
+        return redirect()-&gt;route('kategori.index')-&gt;with('ok', 'Kategori dihapus.');
+    }
+}</pre>
+<h3>Langkah 3.3 &mdash; Route resource</h3>
+<p>Sudah ada pada <code>routes/web.php</code> (Langkah 2.1): <code>Route::resource('kategori', KategoriController::class)->except('show');</code> &mdash; cek dengan <code>php artisan route:list</code> (index, create, store, edit, update, destroy).</p>
+<h3>Langkah 3.4 &mdash; Soal 3a: view CRUD</h3>
+<p>Form dipakai bersama untuk tambah dan ubah (<code>$kategori->exists</code> membedakan). Untuk ubah: <code>@method('PUT')</code>; tombol hapus: form + <code>@method('DELETE')</code>. Tampilkan <code>$errors</code> dan <code>session('ok')</code> (flash message sudah ada di <code>base.blade.php</code>).</p>
+<div class="cap">resources/views/kategori/index.blade.php</div><pre>@extends('layouts.base')
+@section('title', 'Kategori')
+@section('content')
+&lt;div class="d-flex justify-content-between mb-3"&gt;
+    &lt;h1 class="h4"&gt;Kategori&lt;/h1&gt;
+    &lt;a href="{{ route('kategori.create') }}" class="btn btn-primary"&gt;Tambah&lt;/a&gt;
+&lt;/div&gt;
+&lt;table class="table table-striped"&gt;
+    &lt;tr&gt;&lt;th&gt;ID&lt;/th&gt;&lt;th&gt;Nama Kategori&lt;/th&gt;&lt;th&gt;Aksi&lt;/th&gt;&lt;/tr&gt;
+    @forelse ($kategoris as $k)
+        &lt;tr&gt;
+            &lt;td&gt;{{ $k-&gt;idKategori }}&lt;/td&gt;
+            &lt;td&gt;{{ $k-&gt;namaKategori }}&lt;/td&gt;
+            &lt;td class="d-flex gap-2"&gt;
+                &lt;a href="{{ route('kategori.edit', $k) }}" class="btn btn-sm btn-warning"&gt;Edit&lt;/a&gt;
+                &lt;form action="{{ route('kategori.destroy', $k) }}" method="post" onsubmit="return confirm('Hapus?')"&gt;
+                    @csrf
+                    @method('DELETE')
+                    &lt;button class="btn btn-sm btn-danger"&gt;Hapus&lt;/button&gt;
+                &lt;/form&gt;
+            &lt;/td&gt;
+        &lt;/tr&gt;
+    @empty
+        &lt;tr&gt;&lt;td colspan="3"&gt;Data kosong&lt;/td&gt;&lt;/tr&gt;
+    @endforelse
+&lt;/table&gt;
+@endsection
+</pre>
+<div class="cap">resources/views/kategori/form.blade.php</div><pre>@extends('layouts.base')
+@section('title', 'Form Kategori')
+@section('content')
+@php $edit = $kategori-&gt;exists; @endphp
+&lt;h1 class="h4"&gt;{{ $edit ? 'Edit' : 'Tambah' }} Kategori&lt;/h1&gt;
+@if ($errors-&gt;any())
+    &lt;div class="alert alert-danger"&gt;
+        &lt;ul class="mb-0"&gt;@foreach ($errors-&gt;all() as $e)&lt;li&gt;{{ $e }}&lt;/li&gt;@endforeach&lt;/ul&gt;
+    &lt;/div&gt;
+@endif
+&lt;form action="{{ $edit ? route('kategori.update', $kategori) : route('kategori.store') }}" method="post"&gt;
+    @csrf
+    @if ($edit) @method('PUT') @endif
+    &lt;div class="mb-3"&gt;
+        &lt;label class="form-label"&gt;Nama Kategori&lt;/label&gt;
+        &lt;input type="text" name="namaKategori" class="form-control"
+               value="{{ old('namaKategori', $kategori-&gt;namaKategori) }}"&gt;
+    &lt;/div&gt;
+    &lt;button class="btn btn-success"&gt;Simpan&lt;/button&gt;
+    &lt;a href="{{ route('kategori.index') }}" class="btn btn-secondary"&gt;Batal&lt;/a&gt;
+&lt;/form&gt;
+@endsection</pre>
+<div class="chk"><b>Cek hasil:</b> Tambah kategori baru &rarr; muncul di tabel + pesan hijau. Tambah nama yang sama &rarr; pesan error unik. Kosongkan nama &rarr; pesan wajib. Edit tanpa mengganti nama &rarr; berhasil (bukan error unik). Hapus &rarr; baris hilang. Error 405 pada edit/hapus = lupa <code>@method</code>; 419 = lupa <code>@csrf</code>.</div>
+<div class="word"><b>Tulis di Word:</b> Soal 3a: kode controller, route, view; screenshot daftar, form tambah, error validasi, pesan sukses, setelah hapus. Jelaskan: resource route menghasilkan 7 route; validasi unik pada update memakai <code>ignore</code>.</div>
+
+<h3>Langkah 3.5 &mdash; Soal 3b: daftar peminjaman dengan eager loading</h3>
+<p><code>with(['anggota','buku.kategori'])</code> mengambil relasi sekaligus (3 query total) &mdash; tanpa itu setiap baris memicu query tambahan (N+1). <code>buku.kategori</code> adalah relasi bersarang. Status dihitung di Blade dengan operator ternary.</p>
+<div class="cap">app/Http/Controllers/PeminjamanController.php</div><pre>&lt;?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Peminjaman;
+
+class PeminjamanController extends Controller
+{
+    public function index()
+    {
+        // Eager loading: 1 query per relasi, bukan 1 query per baris (N+1)
+        $peminjamans = Peminjaman::with(['anggota', 'buku.kategori'])-&gt;get();
+
+        return view('peminjaman.index', compact('peminjamans'));
+    }
+}
+</pre>
+<div class="cap">resources/views/peminjaman/index.blade.php</div><pre>@extends('layouts.base')
+@section('title', 'Peminjaman')
+@section('content')
+&lt;h1 class="h4"&gt;Peminjaman&lt;/h1&gt;
+&lt;table class="table table-striped"&gt;
+    &lt;tr&gt;&lt;th&gt;Anggota&lt;/th&gt;&lt;th&gt;Judul Buku&lt;/th&gt;&lt;th&gt;Kategori&lt;/th&gt;&lt;th&gt;Tgl Pinjam&lt;/th&gt;&lt;th&gt;Status&lt;/th&gt;&lt;/tr&gt;
+    @forelse ($peminjamans as $p)
+        &lt;tr&gt;
+            &lt;td&gt;{{ $p-&gt;anggota-&gt;nama }}&lt;/td&gt;
+            &lt;td&gt;{{ $p-&gt;buku-&gt;judul }}&lt;/td&gt;
+            &lt;td&gt;{{ $p-&gt;buku-&gt;kategori-&gt;namaKategori }}&lt;/td&gt;
+            &lt;td&gt;{{ $p-&gt;tglPinjam }}&lt;/td&gt;
+            &lt;td&gt;{{ $p-&gt;tglKembali ? 'Kembali' : 'Dipinjam' }}&lt;/td&gt;
+        &lt;/tr&gt;
+    @empty
+        &lt;tr&gt;&lt;td colspan="5"&gt;Data kosong&lt;/td&gt;&lt;/tr&gt;
+    @endforelse
+&lt;/table&gt;
+@endsection</pre>
+<div class="chk"><b>Cek hasil:</b> Tabel menampilkan nama anggota, judul buku, kategori, tanggal pinjam, dan status Dipinjam/Kembali sesuai <code>tglKembali</code> (null = Dipinjam). Opsional bukti N+1: nyalakan <code>DB::listen</code> atau Debugbar; tanpa <code>with()</code> jumlah query membesar.</div>
+<div class="word"><b>Tulis di Word:</b> Soal 3b: controller + view, screenshot tabel. Jelaskan: eager loading mencegah N+1 (1 query induk + 1 per relasi).</div>
+
+<h2 class="pb">F. Tahap 4 &mdash; Soal 4: Frontend Integration</h2>
+<h3>Langkah 4.1 &mdash; Soal 4a: API Resource dan endpoint</h3>
+<p><code>routes/api.php</code> otomatis berawalan <code>/api</code> dan tanpa CSRF/session. (Bila file ini belum ada: <code>php artisan install:api</code>; pada setup awal sudah aktif.)</p>
+<pre class="sh">php artisan make:resource BukuResource
+php artisan make:controller Api/BukuController</pre>
+<div class="cap">app/Http/Resources/BukuResource.php</div><pre>&lt;?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class BukuResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'kodeBuku' =&gt; $this-&gt;kodeBuku,
+            'judul'    =&gt; $this-&gt;judul,
+            'penulis'  =&gt; $this-&gt;penulis,
+            'stok'     =&gt; $this-&gt;stok,
+            'kategori' =&gt; $this-&gt;kategori-&gt;namaKategori,
+        ];
+    }
+}</pre>
+<div class="cap">app/Http/Controllers/Api/BukuController.php</div><pre>&lt;?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\BukuResource;
+use App\Models\Buku;
+
+class BukuController extends Controller
+{
+    public function index()
+    {
+        return BukuResource::collection(Buku::with('kategori')-&gt;get());
+    }
+
+    public function show(string $kodeBuku)
+    {
+        // findOrFail -&gt; 404 (JSON bila header Accept: application/json)
+        return new BukuResource(Buku::with('kategori')-&gt;findOrFail($kodeBuku));
+    }
+}</pre>
+<div class="cap">routes/api.php</div><pre>&lt;?php
+
+use App\Http\Controllers\Api\BukuController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/buku', [BukuController::class, 'index']);
+Route::get('/buku/{kodeBuku}', [BukuController::class, 'show']);</pre>
+<div class="chk"><b>Cek hasil:</b> Browser: <code>/api/buku</code> menampilkan JSON dengan kunci <code>data</code> berisi 10 buku dan field <code>kategori</code> berupa nama. <code>/api/buku/BK1234</code> (kode ada) &rarr; 1 objek. Kode tak ada &rarr; 404; uji juga dengan curl: <code>curl -i -H "Accept: application/json" http://127.0.0.1:8000/api/buku/XXXXXX</code> (status 404 berbentuk JSON, bukan HTML).</div>
+<div class="word"><b>Tulis di Word:</b> Soal 4a: kode resource, controller, route; screenshot JSON daftar, JSON detail, dan respons 404. Jelaskan: API Resource mengatur bentuk JSON; <code>with()</code> mencegah N+1; <code>findOrFail</code> menghasilkan 404.</div>
+
+<h3>Langkah 4.2 &mdash; Soal 4b: halaman katalog dengan fetch</h3>
+<p>Route <code>Route::view('/katalog', 'katalog')</code> sudah ada. Halaman <b>tidak</b> memuat data dari Blade; datanya diambil JavaScript dari <code>/api/buku</code>. Empat syarat soal dan tempatnya di kode: (1) tulisan "Memuat..." = elemen <code>#status</code> sebelum fetch selesai; (2) pesan error = <code>.catch</code>; (3) pencarian = event <code>input</code> + <code>filter</code> pada array <code>semua</code> di sisi klien; (4) aman XSS = fungsi <code>esc()</code> sebelum <code>innerHTML</code>. Perhatikan <code>if (!r.ok) throw</code>: <code>fetch</code> tidak menganggap 404/500 sebagai error.</p>
+<div class="cap">resources/views/katalog.blade.php</div><pre>@extends('layouts.base')
+@section('title', 'Katalog')
+@section('content')
+&lt;h1 class="h4"&gt;Katalog Buku &lt;small class="text-muted"&gt;(dari /api/buku)&lt;/small&gt;&lt;/h1&gt;
+&lt;input type="text" id="cari" class="form-control mb-3" placeholder="Cari judul..."&gt;
+&lt;div id="status" class="text-muted"&gt;Memuat...&lt;/div&gt;
+&lt;table class="table table-striped" id="tabel" hidden&gt;
+    &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Kode&lt;/th&gt;&lt;th&gt;Judul&lt;/th&gt;&lt;th&gt;Penulis&lt;/th&gt;&lt;th&gt;Kategori&lt;/th&gt;&lt;th&gt;Stok&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+    &lt;tbody&gt;&lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;script&gt;
+    const status = document.getElementById('status');
+    const tabel  = document.getElementById('tabel');
+    const tbody  = tabel.querySelector('tbody');
+    let semua = [];
+
+    // escape karakter HTML agar aman dari XSS
+    const esc = s =&gt; String(s).replace(/[&amp;&lt;&gt;"']/g, c =&gt; '&amp;#' + c.charCodeAt(0) + ';');
+
+    function render(rows) {
+        tbody.innerHTML = rows.map(b =&gt; `&lt;tr&gt;
+            &lt;td&gt;${esc(b.kodeBuku)}&lt;/td&gt;&lt;td&gt;${esc(b.judul)}&lt;/td&gt;&lt;td&gt;${esc(b.penulis)}&lt;/td&gt;
+            &lt;td&gt;${esc(b.kategori)}&lt;/td&gt;&lt;td&gt;${esc(b.stok)}&lt;/td&gt;&lt;/tr&gt;`).join('');
+        status.textContent = rows.length ? '' : 'Tidak ada hasil.';
+    }
+
+    fetch('/api/buku', { headers: { Accept: 'application/json' } })
+        .then(r =&gt; { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(({ data }) =&gt; {
+            semua = data;
+            tabel.hidden = false;
+            render(semua);
+        })
+        .catch(e =&gt; status.textContent = 'Gagal memuat: ' + e.message);
+
+    document.getElementById('cari').addEventListener('input', e =&gt; {
+        const q = e.target.value.toLowerCase();
+        render(semua.filter(b =&gt; b.judul.toLowerCase().includes(q)));
+    });
+&lt;/script&gt;
+@endsection</pre>
+<div class="chk"><b>Cek hasil:</b> Muat ulang: sekilas "Memuat..." lalu tabel 10 baris. Ketik di kotak cari: baris tersaring; ketik sesuatu yang tak ada: "Tidak ada hasil.". Uji gagal: ubah sementara URL fetch menjadi <code>/api/bukuu</code> &rarr; muncul "Gagal memuat: HTTP 404"; kembalikan setelah screenshot. Tekan F12 &rarr; tab Network untuk melihat request <code>/api/buku</code> berstatus 200.</div>
+<div class="word"><b>Tulis di Word:</b> Soal 4b: kode halaman; screenshot normal, hasil pencarian, kondisi gagal, dan tab Network. Jelaskan: browser mengambil JSON dengan <code>fetch</code> dan merender DOM; <code>esc()</code> mencegah XSS; <code>r.ok</code> diperiksa karena fetch tidak melempar error untuk 4xx/5xx.</div>
+
+<h2 class="pb">G. Tahap 5 &mdash; Soal 6 (tambahan): Autentikasi dan Otorisasi</h2>
+<div class="warn"><b>Soal 6 (Skor saran 20).</b> (a) <b>Autentikasi</b>: pasang Laravel Breeze; pengguna dapat login dan logout; tabel <code>users</code> memiliki kolom <code>nim</code> (terhubung ke <code>anggotas</code>) dan <code>role</code>; sediakan akun lewat seeder (1 admin + 1 akun per anggota, password = NIM, tersimpan ter-hash); semua halaman kecuali <code>/form</code> hanya untuk user yang login. <b>(8)</b> (b) <b>Otorisasi</b>: buat <code>RoleMiddleware</code>; CRUD Kategori (tambah/ubah/hapus) dan halaman Anggota hanya untuk <b>admin</b> (role lain mendapat 403). <b>(7)</b> (c) Menu dan tombol menyesuaikan role, dan anggota hanya melihat <b>peminjamannya sendiri</b>. <b>(5)</b></div>
+<p><b>Bedakan:</b> <b>autentikasi</b> = "siapa kamu" (login, session, password ter-hash); <b>otorisasi</b> = "boleh apa" (role, middleware, filter data). Menyembunyikan menu hanya kosmetik; yang benar-benar menjaga adalah <b>middleware</b> di route dan <b>filter query</b> di controller.</p>
+
+<h3>Langkah 6.1 &mdash; Siapkan tabel <code>users</code> (setup awal tidak memilikinya)</h3>
+<p>Proyek setup awal sengaja tanpa model User. Buat migration <b>setelah</b> tabel <code>anggotas</code> (karena FK <code>nim</code>), model <code>User</code>, dan factory. Cast <code>'hashed'</code> membuat password otomatis di-hash saat diisi. Bila di proyek Anda sudah ada <code>create_users_table</code> bawaan, ubah saja (tambah <code>nim</code>, <code>role</code>) dan pastikan timestamp-nya lebih besar dari migration <code>anggotas</code>.</p>
+<div class="cap">database/migrations/2026_01_01_000005_create_users_table.php</div><pre>&lt;?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('users', function (Blueprint $table) {
+            $table-&gt;id();
+            $table-&gt;string('nim', 8)-&gt;nullable()-&gt;unique();   // penghubung ke anggotas
+            $table-&gt;string('name');
+            $table-&gt;string('email')-&gt;unique();
+            $table-&gt;timestamp('email_verified_at')-&gt;nullable();
+            $table-&gt;string('password');
+            $table-&gt;string('role')-&gt;default('anggota');       // admin | anggota
+            $table-&gt;rememberToken();
+            $table-&gt;timestamps();
+
+            $table-&gt;foreign('nim')-&gt;references('nim')-&gt;on('anggotas')
+                -&gt;cascadeOnUpdate()-&gt;nullOnDelete();
+        });
+
+        Schema::create('password_reset_tokens', function (Blueprint $table) {
+            $table-&gt;string('email')-&gt;primary();
+            $table-&gt;string('token');
+            $table-&gt;timestamp('created_at')-&gt;nullable();
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('password_reset_tokens');
+        Schema::dropIfExists('users');
+    }
+};</pre>
+<div class="cap">app/Models/User.php</div><pre>&lt;?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable
+{
+    use HasFactory, Notifiable;
+
+    protected $fillable = ['nim', 'name', 'email', 'password', 'role'];
+
+    protected $hidden = ['password', 'remember_token'];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' =&gt; 'datetime',
+            'password' =&gt; 'hashed',   // otomatis di-hash saat diisi
+        ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this-&gt;role === 'admin';
+    }
+}</pre>
+<div class="cap">database/factories/UserFactory.php</div><pre>&lt;?php
+
+namespace Database\Factories;
+
+use Illuminate\Database\Eloquent\Factories\Factory;
+
+class UserFactory extends Factory
+{
+    public function definition(): array
+    {
+        return [
+            'name' =&gt; fake()-&gt;name(),
+            'email' =&gt; fake()-&gt;unique()-&gt;safeEmail(),
+            'email_verified_at' =&gt; now(),
+            'password' =&gt; 'password',
+            'role' =&gt; 'anggota',
+        ];
+    }
+
+    public function admin(): static
+    {
+        return $this-&gt;state(['role' =&gt; 'admin']);
+    }
+}</pre>
+
+<h3>Langkah 6.2 &mdash; Pasang Breeze (autentikasi)</h3>
+<div class="warn"><b>Amankan <code>routes/web.php</code> dulu</b>: Breeze <b>menimpa</b> berkas ini. Salin ke <code>web.before-breeze.php</code>. Pastikan juga <code>resources/views/welcome.blade.php</code> ada (bawaan Laravel); bila terhapus, installer berhenti dengan error pada berkas itu &mdash; buat berkas kosong lalu ulangi.</div>
+<pre class="sh">copy routes\web.php routes\web.before-breeze.php
+composer require laravel/breeze --dev
+php artisan breeze:install blade       # pilih: Blade, tanpa dark mode, PHPUnit
+npm install
+npm run build                          # WAJIB: tanpa ini halaman login error "Vite manifest not found"
+php artisan migrate:fresh --seed</pre>
+<p>Breeze menambahkan: <code>app/Http/Controllers/Auth/*</code>, <code>routes/auth.php</code> (login, register, logout, dll.), <code>resources/views/auth/*</code>, <code>layouts/app.blade.php</code> &amp; <code>guest.blade.php</code> (tampilan Tailwind miliknya), <code>ProfileController</code>, dan tes bawaan. Layout Bootstrap Anda (<code>layouts/base</code>) tidak bertabrakan.</p>
+<div class="chk"><b>Cek hasil:</b> <code>php artisan route:list --name=login</code> menampilkan route <code>login</code>. Buka <code>/login</code>: form tampil. Bila 500 "Vite manifest not found" &rarr; <code>npm run build</code> belum sukses (cek Node terpasang: <code>node -v</code>). Pada komputer yang memblokir berkas native (mis. kebijakan Application Control) build gagal; minta pengawas lab atau jalankan <code>npm run dev</code> di terminal terpisah.</div>
+
+<h3>Langkah 6.3 &mdash; Seeder akun</h3>
+<p>Satu admin + satu akun per anggota. Login: <code>admin@perpus.test</code> / <code>admin12345</code>; anggota: <code>[nim]@perpus.test</code> / password = NIM. <code>UserSeeder</code> dipanggil <b>setelah</b> <code>AnggotaSeeder</code> (kolom <code>nim</code> adalah FK).</p>
+<div class="cap">database/seeders/UserSeeder.php</div><pre>&lt;?php
+
+namespace Database\Seeders;
+
+use App\Models\Anggota;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+
+class UserSeeder extends Seeder
+{
+    public function run(): void
+    {
+        User::create([
+            'name' =&gt; 'Admin Perpustakaan',
+            'email' =&gt; 'admin@perpus.test',
+            'password' =&gt; 'admin12345',      // di-hash otomatis oleh cast 'hashed'
+            'role' =&gt; 'admin',
+        ]);
+
+        // satu akun per anggota: login email nim@perpus.test, password = NIM
+        foreach (Anggota::all() as $a) {
+            User::create([
+                'nim' =&gt; $a-&gt;nim,
+                'name' =&gt; $a-&gt;nama,
+                'email' =&gt; $a-&gt;nim.'@perpus.test',
+                'password' =&gt; $a-&gt;nim,
+                'role' =&gt; 'anggota',
+            ]);
+        }
+    }
+}</pre>
+<div class="cap">database/seeders/DatabaseSeeder.php (versi akhir)</div><pre>&lt;?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // Urutan penting: induk dulu, anak kemudian
+        $this-&gt;call([
+            KategoriSeeder::class,
+            AnggotaSeeder::class,
+            BukuSeeder::class,
+            PeminjamanSeeder::class,
+            UserSeeder::class,   // setelah Anggota
+        ]);
+    }
+}</pre>
+<pre class="sh">php artisan migrate:fresh --seed</pre>
+
+<h3>Langkah 6.4 &mdash; Middleware role (otorisasi)</h3>
+<pre class="sh">php artisan make:middleware RoleMiddleware</pre>
+<div class="cap">app/Http/Middleware/RoleMiddleware.php</div><pre>&lt;?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class RoleMiddleware
+{
+    public function handle(Request $request, Closure $next, ...$roles): Response
+    {
+        // Pemakaian: -&gt;middleware('role:admin') atau 'role:admin,anggota'
+        if (! $request-&gt;user() || ! in_array($request-&gt;user()-&gt;role, $roles)) {
+            abort(403, 'Akses ditolak.');
+        }
+
+        return $next($request);
+    }
+}</pre>
+<p>Daftarkan alias di <code>bootstrap/app.php</code> (Laravel 11/12 tidak lagi memakai <code>Kernel.php</code>):</p>
+<div class="cap">bootstrap/app.php (bagian withMiddleware)</div><pre>-&gt;withMiddleware(function (Middleware $middleware): void {
+    $middleware-&gt;alias([
+        'role' =&gt; \App\Http\Middleware\RoleMiddleware::class,
+    ]);
+})</pre>
+
+<h3>Langkah 6.5 &mdash; Route: pasang <code>auth</code> dan <code>role</code></h3>
+<p>Ganti isi <code>routes/web.php</code> (gabungan route Anda + route profil Breeze + <code>require auth.php</code>). Aturan: <code>auth</code> = harus login (tamu diarahkan ke <code>/login</code>); <code>role:admin</code> = hanya admin (yang lain 403). Route <code>kategori.index</code> sengaja di grup <code>auth</code> (semua boleh melihat), sedangkan create/store/edit/update/destroy di grup admin. Route bernama <code>dashboard</code> wajib ada karena Breeze mengarah ke sana setelah login.</p>
+<div class="cap">routes/web.php (versi akhir, menggantikan Langkah 2.1)</div><pre>&lt;?php
+
+use App\Http\Controllers\AnggotaController;
+use App\Http\Controllers\BukuController;
+use App\Http\Controllers\FormController;
+use App\Http\Controllers\KategoriController;
+use App\Http\Controllers\PeminjamanController;
+use App\Http\Controllers\ProfileController;
+use Illuminate\Support\Facades\Route;
+
+// Tamu: halaman awal langsung ke login; /form tetap publik (Soal 1a)
+Route::redirect('/', '/login');
+Route::get('/form', [FormController::class, 'form'])-&gt;name('form');
+Route::post('/hasil', [FormController::class, 'hasil'])-&gt;name('hasil');
+
+// Breeze mewajibkan route bernama "dashboard"
+Route::get('/dashboard', fn () =&gt; redirect()-&gt;route('peminjaman.index'))
+    -&gt;middleware('auth')-&gt;name('dashboard');
+
+// Semua user yang sudah login
+Route::middleware('auth')-&gt;group(function () {
+    Route::get('/kategori', [KategoriController::class, 'index'])-&gt;name('kategori.index');
+    Route::get('/buku', [BukuController::class, 'index'])-&gt;name('buku.index');
+    Route::get('/peminjaman', [PeminjamanController::class, 'index'])-&gt;name('peminjaman.index');
+    Route::view('/katalog', 'katalog')-&gt;name('katalog');
+
+    Route::get('/profile', [ProfileController::class, 'edit'])-&gt;name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])-&gt;name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])-&gt;name('profile.destroy');
+});
+
+// Hanya admin: CRUD kategori (kecuali index) dan data anggota
+Route::middleware(['auth', 'role:admin'])-&gt;group(function () {
+    Route::resource('kategori', KategoriController::class)-&gt;except(['index', 'show']);
+    Route::get('/anggota', [AnggotaController::class, 'index'])-&gt;name('anggota.index');
+});
+
+require __DIR__.'/auth.php';</pre>
+
+<h3>Langkah 6.6 &mdash; Otorisasi pada tampilan dan data</h3>
+<ol><li><b>Tombol/menu per role</b> di Blade dengan <code>@if (auth()->user()->role == 'admin')</code>. Layout dipakai juga oleh <code>/form</code> yang publik, jadi nav dibungkus <code>@auth</code> (tanpa itu tamu menyebabkan error "property on null").</li>
+<li><b>Tombol logout</b> di header: form POST + <code>@csrf</code> ke <code>route('logout')</code>.</li>
+<li><b>Filter data</b> di controller: anggota hanya melihat peminjaman dengan <code>nim</code> miliknya.</li></ol>
+<div class="cap">resources/views/layouts/base.blade.php (versi akhir)</div><pre>&lt;!DOCTYPE html&gt;
+&lt;html lang="id"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+    &lt;title&gt;@yield('title', 'Perpustakaan Mini')&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    @include('partials.header')
+
+    &lt;div class="container-fluid my-3"&gt;
+        &lt;div class="row"&gt;
+            &lt;aside class="col-md-2"&gt;
+                @auth
+                    @include('partials.nav')
+                @endauth
+            &lt;/aside&gt;
+
+            &lt;main class="col-md-8"&gt;
+                @if (session('ok'))
+                    &lt;div class="alert alert-success"&gt;{{ session('ok') }}&lt;/div&gt;
+                @endif
+                @yield('content')
+            &lt;/main&gt;
+
+            &lt;aside class="col-md-2"&gt;
+                &lt;div class="card"&gt;
+                    &lt;div class="card-header"&gt;Right Navigation&lt;/div&gt;
+                    &lt;div class="card-body"&gt;
+                        &lt;p class="mb-1"&gt;Nama: &lt;b&gt;Nama Anda&lt;/b&gt;&lt;/p&gt;
+                        &lt;p class="mb-0"&gt;NIM: &lt;b&gt;71230988&lt;/b&gt;&lt;/p&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+            &lt;/aside&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+
+    @include('partials.footer')
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+<div class="cap">resources/views/partials/header.blade.php (versi akhir)</div><pre>&lt;header class="bg-dark text-white py-3"&gt;
+    &lt;div class="container-fluid d-flex justify-content-between align-items-center"&gt;
+        &lt;span class="fs-5"&gt;LEFT HEADER &amp;mdash; Perpustakaan Mini&lt;/span&gt;
+        &lt;span class="fs-5 d-flex align-items-center gap-3"&gt;
+            RIGHT HEADER
+            @auth
+                &lt;span class="badge bg-secondary"&gt;{{ auth()-&gt;user()-&gt;name }} ({{ auth()-&gt;user()-&gt;role }})&lt;/span&gt;
+                &lt;form method="POST" action="{{ route('logout') }}" class="m-0"&gt;
+                    @csrf
+                    &lt;button class="btn btn-sm btn-outline-light"&gt;Logout&lt;/button&gt;
+                &lt;/form&gt;
+            @endauth
+        &lt;/span&gt;
+    &lt;/div&gt;
+&lt;/header&gt;</pre>
+<div class="cap">resources/views/partials/nav.blade.php (versi akhir)</div><pre>&lt;div class="nav flex-column nav-pills"&gt;
+    &lt;a href="{{ route('kategori.index') }}"   class="nav-link {{ request()-&gt;routeIs('kategori.*') ? 'active' : '' }}"&gt;Kategori&lt;/a&gt;
+    &lt;a href="{{ route('buku.index') }}"       class="nav-link {{ request()-&gt;routeIs('buku.*') ? 'active' : '' }}"&gt;Buku&lt;/a&gt;
+    @if (auth()-&gt;user()-&gt;role == 'admin')
+        &lt;a href="{{ route('anggota.index') }}" class="nav-link {{ request()-&gt;routeIs('anggota.*') ? 'active' : '' }}"&gt;Anggota&lt;/a&gt;
+    @endif
+    &lt;a href="{{ route('peminjaman.index') }}" class="nav-link {{ request()-&gt;routeIs('peminjaman.*') ? 'active' : '' }}"&gt;Peminjaman&lt;/a&gt;
+    &lt;hr&gt;
+    &lt;a href="{{ route('form') }}"    class="nav-link {{ request()-&gt;routeIs('form') ? 'active' : '' }}"&gt;Form&lt;/a&gt;
+    &lt;a href="{{ route('katalog') }}" class="nav-link {{ request()-&gt;routeIs('katalog') ? 'active' : '' }}"&gt;Katalog (API)&lt;/a&gt;
+&lt;/div&gt;</pre>
+<div class="cap">resources/views/kategori/index.blade.php (versi akhir)</div><pre>@extends('layouts.base')
+@section('title', 'Kategori')
+@section('content')
+&lt;div class="d-flex justify-content-between mb-3"&gt;
+    &lt;h1 class="h4"&gt;Kategori&lt;/h1&gt;
+    @if (auth()-&gt;user()-&gt;role == 'admin')
+        &lt;a href="{{ route('kategori.create') }}" class="btn btn-primary"&gt;Tambah&lt;/a&gt;
+    @endif
+&lt;/div&gt;
+&lt;table class="table table-striped"&gt;
+    &lt;tr&gt;&lt;th&gt;ID&lt;/th&gt;&lt;th&gt;Nama Kategori&lt;/th&gt;@if (auth()-&gt;user()-&gt;role == 'admin')&lt;th&gt;Aksi&lt;/th&gt;@endif&lt;/tr&gt;
+    @forelse ($kategoris as $k)
+        &lt;tr&gt;
+            &lt;td&gt;{{ $k-&gt;idKategori }}&lt;/td&gt;
+            &lt;td&gt;{{ $k-&gt;namaKategori }}&lt;/td&gt;
+            @if (auth()-&gt;user()-&gt;role == 'admin')
+            &lt;td class="d-flex gap-2"&gt;
+                &lt;a href="{{ route('kategori.edit', $k) }}" class="btn btn-sm btn-warning"&gt;Edit&lt;/a&gt;
+                &lt;form action="{{ route('kategori.destroy', $k) }}" method="post" onsubmit="return confirm('Hapus?')"&gt;
+                    @csrf
+                    @method('DELETE')
+                    &lt;button class="btn btn-sm btn-danger"&gt;Hapus&lt;/button&gt;
+                &lt;/form&gt;
+            &lt;/td&gt;
+            @endif
+        &lt;/tr&gt;
+    @empty
+        &lt;tr&gt;&lt;td colspan="3"&gt;Data kosong&lt;/td&gt;&lt;/tr&gt;
+    @endforelse
+&lt;/table&gt;
+@endsection</pre>
+<div class="cap">app/Http/Controllers/PeminjamanController.php (versi akhir)</div><pre>&lt;?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Peminjaman;
+
+class PeminjamanController extends Controller
+{
+    public function index()
+    {
+        $query = Peminjaman::with(['anggota', 'buku.kategori']);
+
+        // Otorisasi data: anggota hanya melihat peminjaman miliknya
+        if (! auth()-&gt;user()-&gt;isAdmin()) {
+            $query-&gt;where('nim', auth()-&gt;user()-&gt;nim);
+        }
+
+        $peminjamans = $query-&gt;get();
+
+        return view('peminjaman.index', compact('peminjamans'));
+    }
+}</pre>
+
+<h3>Langkah 6.7 &mdash; Uji skenario (manual dan otomatis)</h3>
+<table><tr><th>#</th><th>Skenario</th><th>Hasil yang benar</th></tr>
+<tr><td>1</td><td>Tamu buka <code>/kategori</code></td><td>Redirect ke <code>/login</code></td></tr>
+<tr><td>2</td><td>Login salah password</td><td>Pesan error, tetap di login</td></tr>
+<tr><td>3</td><td>Login <code>admin@perpus.test</code></td><td>Masuk; menu Anggota + tombol Tambah/Edit/Hapus tampil; peminjaman semua anggota</td></tr>
+<tr><td>4</td><td>Login anggota (<code>[nim]@perpus.test</code>, password NIM)</td><td>Menu Anggota hilang; tidak ada tombol Tambah/Edit/Hapus; peminjaman hanya miliknya</td></tr>
+<tr><td>5</td><td>Anggota buka langsung <code>/kategori/create</code> atau <code>/anggota</code></td><td><b>403</b> "Akses ditolak." (bukti otorisasi tidak bergantung menu)</td></tr>
+<tr><td>6</td><td>Logout</td><td>Kembali ke tamu; <code>/kategori</code> redirect ke login</td></tr></table>
+<p>Tes otomatis (<code>php artisan test</code>): <code>test_autentikasi</code> dan <code>test_otorisasi</code> memeriksa skenario 1, 2, 3, 4, 5, 6. <code>withoutVite()</code> dipakai agar tes tidak membutuhkan hasil <code>npm run build</code>. Tes bawaan Breeze yang merender halaman login bisa gagal bila aset belum di-build; itu bukan kesalahan kode Anda.</p>
+<div class="cap">tests/Feature/UasTest.php</div><pre>&lt;?php
+
+namespace Tests\Feature;
+
+use App\Models\Anggota;
+use App\Models\Buku;
+use App\Models\Kategori;
+use App\Models\Peminjaman;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class UasTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this-&gt;withoutVite();   // tanpa build aset Breeze
+    }
+
+    private function admin(): User
+    {
+        return User::factory()-&gt;admin()-&gt;create();
+    }
+
+    public function test_seed_dan_halaman(): void
+    {
+        $this-&gt;seed();
+        foreach ([Kategori::class, Anggota::class, Buku::class, Peminjaman::class] as $m) {
+            $this-&gt;assertGreaterThanOrEqual(10, $m::count());
+        }
+        $this-&gt;actingAs(User::where('role', 'admin')-&gt;first());
+        foreach (['/form', '/kategori', '/kategori/create', '/buku', '/anggota', '/peminjaman', '/katalog', '/kategori/1/edit'] as $u) {
+            $this-&gt;get($u)-&gt;assertOk();
+        }
+    }
+
+    public function test_form_post_dan_kategori_crud(): void
+    {
+        $this-&gt;post('/hasil', ['nim' =&gt; '71230988', 'nama' =&gt; 'Budi'])-&gt;assertOk()-&gt;assertSee('Budi');
+        $this-&gt;actingAs($this-&gt;admin());
+        $this-&gt;post('/kategori', ['namaKategori' =&gt; 'Fiksi'])-&gt;assertRedirect('/kategori');
+        $this-&gt;post('/kategori', ['namaKategori' =&gt; 'Fiksi'])-&gt;assertSessionHasErrors('namaKategori');
+        $k = Kategori::first();
+        $this-&gt;put("/kategori/{$k-&gt;idKategori}", ['namaKategori' =&gt; 'Fiksi'])-&gt;assertSessionHasNoErrors();
+        $this-&gt;delete("/kategori/{$k-&gt;idKategori}");
+        $this-&gt;assertSame(0, Kategori::count());
+    }
+
+    public function test_api(): void
+    {
+        $this-&gt;seed();
+        $kode = Buku::first()-&gt;kodeBuku;
+        $this-&gt;getJson('/api/buku')-&gt;assertOk()-&gt;assertJsonCount(10, 'data');
+        $this-&gt;getJson("/api/buku/$kode")-&gt;assertOk()-&gt;assertJsonPath('data.kodeBuku', $kode);
+        $this-&gt;getJson('/api/buku/XXXXXX')-&gt;assertNotFound();
+    }
+
+    public function test_autentikasi(): void
+    {
+        $this-&gt;get('/kategori')-&gt;assertRedirect('/login');           // tamu ditolak
+        $this-&gt;seed();
+        $this-&gt;post('/login', ['email' =&gt; '72240001@perpus.test', 'password' =&gt; 'salah']);
+        $this-&gt;assertGuest();
+        $nim = Anggota::first()-&gt;nim;
+        $this-&gt;post('/login', ['email' =&gt; "$nim@perpus.test", 'password' =&gt; $nim]);
+        $this-&gt;assertAuthenticated();
+        $this-&gt;post('/logout');
+        $this-&gt;assertGuest();
+    }
+
+    public function test_otorisasi(): void
+    {
+        $this-&gt;seed();
+        $u = User::where('role', 'anggota')-&gt;first();
+        $this-&gt;actingAs($u);
+        $this-&gt;get('/kategori')-&gt;assertOk()-&gt;assertDontSee('Tambah');      // tombol disembunyikan
+        $this-&gt;get('/kategori/create')-&gt;assertForbidden();                  // URL langsung diblok
+        $this-&gt;post('/kategori', ['namaKategori' =&gt; 'X'])-&gt;assertForbidden();
+        $this-&gt;get('/anggota')-&gt;assertForbidden();
+        // anggota hanya melihat peminjamannya sendiri
+        $mine = Peminjaman::where('nim', $u-&gt;nim)-&gt;count();
+        $this-&gt;get('/peminjaman')-&gt;assertOk()-&gt;assertViewHas('peminjamans', fn ($c) =&gt; $c-&gt;count() === $mine &amp;&amp; $c-&gt;every(fn ($p) =&gt; $p-&gt;nim === $u-&gt;nim));
+        $this-&gt;actingAs(User::where('role', 'admin')-&gt;first());
+        $this-&gt;get('/kategori/create')-&gt;assertOk();
+        $this-&gt;get('/peminjaman')-&gt;assertViewHas('peminjamans', fn ($c) =&gt; $c-&gt;count() === Peminjaman::count());
+    }
+}</pre>
+<p class="warn"><b>Catatan keamanan:</b> <code>/api/buku</code> pada soal ini sengaja publik (data katalog). Untuk API yang berisi data pribadi, lindungi dengan token (Sanctum <code>auth:sanctum</code>); jangan hanya mengandalkan menyembunyikan halaman. Password selalu di-hash (jangan simpan teks asli) dan jangan menaruh akun admin berpassword mudah pada server produksi.</p>
+<div class="chk"><b>Cek hasil:</b> Semua baris tabel skenario sesuai; <code>php artisan test</code> hijau pada <code>UasTest</code>.</div>
+<div class="word"><b>Tulis di Word:</b> Soal 6: perintah instal Breeze, migration users, User, UserSeeder, RoleMiddleware + alias, <code>web.php</code> akhir, potongan Blade <code>@if role</code>, filter peminjaman. Screenshot: halaman login, login admin (menu lengkap), login anggota (menu terbatas), halaman <b>403</b> saat anggota membuka <code>/kategori/create</code>, tabel <code>users</code> di phpMyAdmin (password terlihat ter-hash, bukan teks asli). Jelaskan: autentikasi vs otorisasi; Hash (bcrypt) satu arah; middleware menjaga di sisi server sedangkan <code>@if</code> hanya tampilan; FK <code>users.nim</code> menghubungkan akun ke data anggota.</div>
+
+<h2 class="pb">H. Tahap 6 &mdash; Soal 5: Application Deployment</h2>
+<h3>Langkah 5.1 &mdash; Soal 5a: <code>.env.production.example</code></h3>
+<p>Buat file di akar proyek (ini <b>contoh</b>, tanpa rahasia asli).</p>
+<div class="cap">.env.production.example</div><pre>APP_NAME="Perpustakaan Mini"
+APP_ENV=production
+APP_KEY=            # php artisan key:generate --show
+APP_DEBUG=false     # WAJIB false di produksi
+APP_URL=https://perpus.example.com
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=db_71230988
+DB_USERNAME=perpus_user
+DB_PASSWORD=ganti-password-kuat
+
+SESSION_DRIVER=file
+CACHE_STORE=file
+QUEUE_CONNECTION=sync
+LOG_LEVEL=error</pre>
+<p>Tabel alasan (salin ke Word):</p>
+<table><tr><th>Variabel</th><th>Lokal</th><th>Produksi</th><th>Alasan</th></tr>
+<tr><td>APP_ENV</td><td>local</td><td>production</td><td>Mengaktifkan perilaku produksi</td></tr>
+<tr><td>APP_DEBUG</td><td>true</td><td><b>false</b></td><td>Debug menampilkan stack trace, path, dan kredensial ke pengunjung</td></tr>
+<tr><td>APP_KEY</td><td>dari <code>key:generate</code></td><td>kunci baru di server</td><td>Mengenkripsi session/cookie; wajib ada</td></tr>
+<tr><td>APP_URL</td><td>localhost</td><td>domain asli</td><td>Dipakai untuk pembuatan URL</td></tr>
+<tr><td>DB_USERNAME/PASSWORD</td><td>root / kosong</td><td>user khusus, password kuat</td><td>Prinsip hak minimum; root tanpa password berbahaya</td></tr>
+<tr><td>LOG_LEVEL</td><td>debug</td><td>error</td><td>Mengurangi log dan kebocoran data</td></tr></table>
+<div class="word"><b>Tulis di Word:</b> Isi file + tabel alasan. Jangan menulis APP_KEY/password asli.</div>
+
+<h3>Langkah 5.2 &mdash; Soal 5b: Dockerfile</h3>
+<p>Multi-stage: tahap pertama <code>composer install --no-dev</code> (tanpa paket dev); tahap kedua image PHP yang menjalankan aplikasi. Perintah start melakukan cache config/route/view lalu <code>migrate --force</code> (<code>--force</code> wajib di produksi karena tanpa itu Laravel meminta konfirmasi).</p>
+<div class="cap">Dockerfile</div><pre># Image produksi sederhana: PHP built-in server. Untuk trafik nyata pakai nginx + php-fpm.
+FROM composer:2 AS vendor
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --no-interaction --prefer-dist --ignore-platform-reqs
+COPY . .
+RUN composer dump-autoload --optimize --no-dev --no-scripts
+
+FROM php:8.2-cli
+RUN docker-php-ext-install pdo_mysql
+WORKDIR /var/www
+COPY --from=vendor /app /var/www
+RUN chown -R www-data:www-data storage bootstrap/cache
+USER www-data
+EXPOSE 8000
+CMD php artisan config:cache &amp;&amp; php artisan route:cache &amp;&amp; php artisan view:cache \
+ &amp;&amp; php artisan migrate --force &amp;&amp; php artisan serve --host=0.0.0.0 --port=8000</pre>
+<pre class="sh">docker build -t perpustakaan .
+docker run -p 8000:8000 --env-file .env.production perpustakaan</pre>
+<p class="warn">Dockerfile ini <b>belum diuji build</b> di sini dan memakai server bawaan PHP agar singkat. Pada produksi nyata gunakan Nginx + PHP-FPM dengan <b>document root = <code>public/</code></b>.</p>
+
+<h3>Langkah 5.3 &mdash; Urutan perintah deploy ke server (tulis di Word)</h3>
+<pre class="sh">git clone &lt;repo&gt; &amp;&amp; cd perpustakaan
+composer install --no-dev --optimize-autoloader
+cp .env.production.example .env           # isi nilai asli di server
+php artisan key:generate
+php artisan migrate --force
+php artisan config:cache &amp;&amp; php artisan route:cache &amp;&amp; php artisan view:cache
+chown -R www-data:www-data storage bootstrap/cache
+chmod -R 775 storage bootstrap/cache</pre>
+<p>Penjelasan tiap baris satu kalimat (mengapa <code>--no-dev</code>, mengapa <code>--force</code>, mengapa cache, mengapa izin folder, mengapa root web = <code>public/</code> agar <code>.env</code> dan <code>app/</code> tidak bisa diakses dari web).</p>
+<h3>Langkah 5.4 &mdash; Satu masalah umum + solusi (pilih satu, tulis)</h3>
+<table><tr><th>Gejala</th><th>Penyebab</th><th>Solusi</th></tr>
+<tr><td>HTTP 500 setelah deploy</td><td>Izin <code>storage</code> salah / <code>.env</code> keliru</td><td>Baca <code>storage/logs/laravel.log</code>; <code>chmod -R 775 storage bootstrap/cache</code></td></tr>
+<tr><td>"No application encryption key has been specified"</td><td>APP_KEY kosong</td><td><code>php artisan key:generate</code></td></tr>
+<tr><td>Hanya <code>/</code> terbuka, route lain 404</td><td>Rewrite/document root salah</td><td>Arahkan root ke <code>public/</code>, aktifkan <code>try_files</code>/<code>mod_rewrite</code></td></tr>
+<tr><td>Ubah <code>.env</code> tak berpengaruh</td><td>Config ter-cache</td><td><code>php artisan config:clear</code>, lalu cache ulang</td></tr></table>
+<div class="word"><b>Tulis di Word:</b> Isi <code>Dockerfile</code>, urutan perintah deploy + penjelasan, satu masalah beserta solusinya.</div>
+
+<h2 class="pb">I. Menyusun Dokumen Word &rarr; PDF</h2>
+<ol><li><b>Halaman judul</b>: UAS Pemrograman Web Lanjut, nama, NIM, tanggal.</li>
+<li><b>Daftar isi singkat</b> (opsional): Soal 1&ndash;5.</li>
+<li>Per sub-soal pakai urutan tetap: <b>Judul</b> &rarr; <b>Perintah</b> &rarr; <b>Kode</b> (font Consolas 9pt, teks asli, bukan gambar) &rarr; <b>Screenshot hasil</b> (URL browser terlihat) &rarr; <b>Penjelasan 1&ndash;3 kalimat</b>.</li>
+<li>Screenshot memperlihatkan nama/NIM Anda (sidebar layout) setidaknya pada Soal 1 dan sebagian Soal 3.</li>
+<li>Simpan sebagai PDF: Word &rarr; File &rarr; Save As &rarr; PDF; nama <code>[nim].pdf</code>.</li>
+<li>ZIP proyek: hapus <code>vendor</code> dan <code>node_modules</code> dulu, beri nama <code>[nim].zip</code>; sertakan ekspor SQL (phpMyAdmin &rarr; Export) bila diminta.</li></ol>
+
+<h2>J. Jebakan yang Paling Sering Menjatuhkan Skor</h2>
+<table><tr><th>Gejala / Kesalahan</th><th>Perbaikan</th></tr>
+<tr><td>Tabel <code>peminjamen</code> (bukan peminjamans)</td><td><code>Schema::create('peminjamans')</code> dan <code>protected $table</code> di model</td></tr>
+<tr><td>419 Page Expired</td><td><code>@csrf</code> di setiap form POST</td></tr>
+<tr><td>405 Method Not Allowed pada edit/hapus</td><td><code>@method('PUT')</code> / <code>@method('DELETE')</code></td></tr>
+<tr><td>Class ... not found di routes</td><td><code>use AppHttpControllers...;</code></td></tr>
+<tr><td>FK incorrectly formed</td><td>Urutan migration; tipe FK = tipe PK induk (<code>unsignedBigInteger</code> vs <code>string(n)</code>)</td></tr>
+<tr><td>Relasi mengembalikan null</td><td>Argumen kolom relasi; <code>$keyType='string'</code> + <code>$incrementing=false</code> pada PK string</td></tr>
+<tr><td>Data tidak tersimpan</td><td>Kolom belum di <code>$fillable</code></td></tr>
+<tr><td>Data too long</td><td>Panjang string factory &le; panjang kolom</td></tr>
+<tr><td>FK gagal saat seeding</td><td>Urutan <code>$this->call([...])</code> induk dulu</td></tr>
+<tr><td>Binding <code>{kategori}</code> 404</td><td><code>$primaryKey</code> di model</td></tr>
+<tr><td>.env berubah tapi tak terbaca</td><td><code>php artisan config:clear</code></td></tr>
+<tr><td>fetch tak error saat 404</td><td><code>if (!r.ok) throw ...</code></td></tr>
+<tr><td>XSS pada tabel katalog</td><td><code>esc()</code> atau <code>textContent</code></td></tr>
+<tr><td>Redirect loop / 403 untuk semua orang</td><td>Role di database harus persis <code>admin</code>/<code>anggota</code>; cek <code>RoleMiddleware</code> memakai <code>in_array</code> dan alias terdaftar di <code>bootstrap/app.php</code></td></tr>
+<tr><td>Login selalu gagal</td><td>Password di seeder harus lewat cast <code>hashed</code> / <code>Hash::make</code> (jangan teks asli); kolom <code>email</code> yang dipakai login</td></tr>
+<tr><td>"Vite manifest not found" di halaman login</td><td><code>npm install &amp;&amp; npm run build</code></td></tr>
+<tr><td>Error pada <code>/form</code> bagi tamu</td><td>Bungkus nav/<code>auth()->user()</code> dengan <code>@auth</code></td></tr>
+<tr><td>Breeze menimpa <code>routes/web.php</code></td><td>Salin dulu sebelum <code>breeze:install</code>, lalu gabungkan</td></tr>
+<tr><td>Halaman Blade menampilkan <code>{{ }}</code> mentah</td><td>Nama file harus <code>.blade.php</code></td></tr></table>
+
+<h2>K. Checklist Akhir (10 menit terakhir)</h2>
+<ul><li>&#9744; <code>php artisan migrate:fresh --seed</code> dari nol tanpa error.</li>
+<li>&#9744; Uji 6 skenario login/role (Langkah 6.7) dan screenshot 403.</li>
+<li>&#9744; Buka: <code>/form</code>, <code>/kategori</code>, <code>/buku</code>, <code>/anggota</code>, <code>/peminjaman</code>, <code>/katalog</code>, <code>/api/buku</code>.</li>
+<li>&#9744; Tiap tabel &ge; 10 data (screenshot).</li>
+<li>&#9744; Nama database <code>db_[nim]</code>; PDF/ZIP bernama NIM.</li>
+<li>&#9744; Setiap sub-soal: perintah + kode + screenshot + penjelasan.</li>
+<li>&#9744; PDF dibuka ulang; kode terbaca, gambar tidak terpotong.</li>
+<li>&#9744; Tidak ada password/APP_KEY asli di dokumen.</li></ul>
+<p><b>Strategi:</b> macet &gt; 8 menit pada satu sub-soal &rarr; tandai, lanjut, kembali di waktu cadangan. Skor parsial dari semua soal lebih besar daripada satu soal sempurna.</p>
+</body></html>

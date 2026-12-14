@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Guide Pengerjaan UAS Latihan</title><style>@page{size:A4;margin:18mm}body{font-family:Segoe UI,Arial,sans-serif;font-size:11pt;line-height:1.45;color:#111}h1{font-size:16pt;text-align:center;margin:2px 0}h2{font-size:13pt;border-bottom:2px solid #333;padding-bottom:2px;margin-top:18px}h3{font-size:11.5pt;margin:12px 0 4px}.c{text-align:center}table{border-collapse:collapse;width:100%;margin:6px 0}td,th{border:1px solid #444;padding:3px 7px;vertical-align:top;font-size:10.5pt}th{background:#e8e8e8}code,pre{font-family:Consolas,monospace;font-size:9.5pt}pre{background:#f3f3f3;border:1px solid #ccc;padding:6px;white-space:pre-wrap}.hd td{border:none;padding:1px 4px}.warn{border-left:4px solid #c00;background:#fff0f0;padding:4px 8px;margin:6px 0}.pb{page-break-before:always}li{margin:2px 0}</style></head><body>
+<h1>GUIDE PENGERJAAN &mdash; UAS LATIHAN PWL</h1>
+<div class="c">Studi kasus Perpustakaan Mini &bull; Laravel 12 &bull; 150 menit</div>
+
+<h2>1. Rencana Waktu</h2>
+<table><tr><th>Urutan</th><th>Pekerjaan</th><th>Menit</th></tr>
+<tr><td>0</td><td>Baca seluruh soal, siapkan folder proyek dan file Word</td><td>5</td></tr>
+<tr><td>1</td><td>Soal 2 (database) &mdash; fondasi semua soal lain</td><td>40</td></tr>
+<tr><td>2</td><td>Soal 1 (layout + inheritance) &mdash; dipakai ulang oleh Soal 3</td><td>25</td></tr>
+<tr><td>3</td><td>Soal 3 (controller + view)</td><td>20</td></tr>
+<tr><td>4</td><td>Soal 4 (API + fetch)</td><td>25</td></tr>
+<tr><td>5</td><td>Soal 5 (deployment, tertulis)</td><td>10</td></tr>
+<tr><td>6</td><td>Rapikan Word, konversi PDF, ZIP proyek, cek ulang</td><td>15</td></tr>
+<tr><td></td><td>Cadangan</td><td>10</td></tr></table>
+<p><b>Mengapa Soal 2 dulu?</b> Soal 3 dan 4 membutuhkan tabel dan data. Soal 1 memberi layout untuk halaman Soal 3. Kerjakan Soal 5 terakhir karena hanya tulisan dan mudah ditambah di akhir.</p>
+
+<h2>2. Setup Awal (5 menit)</h2>
+<pre>cd uas-perpustakaan
+composer install                       # jika vendor belum ada
+copy .env.example .env                 # jika .env belum ada
+php artisan key:generate
+php artisan serve                      # cek http://127.0.0.1:8000 tampil</pre>
+<p>Database: buat <code>db_[nim]</code> di phpMyAdmin, ubah <code>.env</code>:</p>
+<pre>DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=db_71230988        # ganti NIM Anda
+DB_USERNAME=root
+DB_PASSWORD=</pre>
+<p>Lalu <code>php artisan config:clear</code>. Pastikan XAMPP: Apache dan MySQL menyala.</p>
+
+<h2 class="pb">3. Langkah per Soal</h2>
+<h3>Soal 2 &mdash; Database (kerjakan pertama)</h3>
+<ol><li>Buat dari <b>induk</b> ke anak: <code>kategori</code> dan <code>anggota</code> dulu, lalu <code>buku</code>, lalu <code>peminjaman</code>.
+<pre>php artisan make:model Kategori -mcr
+php artisan make:model Anggota  -mc
+php artisan make:model Buku     -mc
+php artisan make:model Peminjaman -mc</pre></li>
+<li>Migration: PK non-standar ditulis manual, FK memakai <code>foreign()-&gt;references()-&gt;on()</code>.
+<pre>$table-&gt;id('idKategori');                         // auto-increment
+$table-&gt;string('kodeBuku', 6)-&gt;primary();         // PK string
+$table-&gt;foreign('idKategori')-&gt;references('idKategori')-&gt;on('kategoris')-&gt;cascadeOnUpdate()-&gt;cascadeOnDelete();</pre>
+<b>Perhatikan:</b> nama tabel Laravel = plural otomatis (<code>kategoris</code>, bukan <code>kategori</code>). Bila nama tidak sesuai tabel, set <code>protected $table</code>. Nama file migration harus berurutan waktu: induk lebih awal.</li>
+<li>Jalankan <code>php artisan migrate:fresh</code>. Cek tabel dan FK di phpMyAdmin (Designer).</li>
+<li>Model: tiap model isi <code>$primaryKey</code>, <code>$incrementing = false</code> dan <code>$keyType = 'string'</code> (hanya PK string: Buku, Anggota), <code>$fillable</code>, lalu relasi:
+<pre>// Buku
+public function kategori() { return $this-&gt;belongsTo(Kategori::class, 'idKategori', 'idKategori'); }
+// Kategori
+public function bukus()    { return $this-&gt;hasMany(Buku::class, 'idKategori', 'idKategori'); }
+// Peminjaman: belongsTo(Anggota 'nim','nim') dan belongsTo(Buku 'kodeBuku','kodeBuku')</pre></li>
+<li>Factory + seeder: <code>php artisan make:factory BukuFactory --model=Buku</code> dst. Aturan isi:
+<ul><li>Kolom <code>id()</code> auto-increment: <b>jangan</b> diisi.</li>
+<li>FK non-PK / PK string: ambil nilai kolom, mis. <code>Kategori::inRandomOrder()-&gt;first()-&gt;idKategori</code>.</li>
+<li>Panjang harus cocok: <code>kodeBuku</code> 6 karakter (<code>fake()-&gt;unique()-&gt;bothify('BK####')</code>), <code>nim</code> 8 digit (<code>fake()-&gt;unique()-&gt;numerify('########')</code>).</li>
+<li>Urutan di <code>DatabaseSeeder</code>: Kategori, Anggota, Buku, Peminjaman. Seeder anak memakai induk yang sudah ada.</li></ul>
+<pre>php artisan migrate:fresh --seed</pre></li>
+<li>Verifikasi: <code>php artisan tinker</code> lalu <code>App\Models\Buku::with('kategori')-&gt;first()</code> dan <code>App\Models\Buku::count()</code> (harus &ge; 10 per tabel).</li></ol>
+
+<h3>Soal 1 &mdash; Layout dan Blade</h3>
+<ol><li>1a: dua route: <code>Route::get('/form', ...)</code> dan <code>Route::post('/hasil', ...)</code>; form wajib <code>@csrf</code>. Hasil dikirim ke view dengan <code>compact()</code>.</li>
+<li>1b: Bootstrap CDN di <code>layouts/base.blade.php</code>. Grid: <code>row</code> berisi <code>col-md-2</code> (nav), <code>col-md-8</code> (content), <code>col-md-2</code> (sidebar). Header dan footer di <code>partials/</code>, dipanggil dengan <code>@include</code>.</li>
+<li>1c: parent memuat <code>@yield('content')</code> dan <code>@yield('title')</code>; child memakai <code>@extends('layouts.base')</code> dan <code>@section('content')</code>. Buat route/<code>Route::view</code> untuk keempat child.</li>
+<li>1d: nav-pills vertikal (<code>flex-column</code>); tandai aktif dengan <code>request()-&gt;routeIs('buku.*') ? 'active' : ''</code>.</li></ol>
+
+<h3>Soal 3 &mdash; Controller dan View</h3>
+<ol><li>3a: <code>Route::resource('kategori', KategoriController::class)</code>. Karena PK <code>idKategori</code>, tambahkan di model <code>$primaryKey</code> agar route model binding bekerja. Validasi: <code>'namaKategori' =&gt; 'required|max:50|unique:kategoris,namaKategori'</code> (saat update, abaikan baris sendiri: <code>Rule::unique(...)-&gt;ignore($kategori-&gt;idKategori, 'idKategori')</code>). Tampilkan <code>$errors</code> dan <code>session('ok')</code>.</li>
+<li>3b: <code>Peminjaman::with(['anggota','buku.kategori'])-&gt;get()</code>. Di Blade: <code>{{ $p-&gt;anggota-&gt;nama }}</code>, <code>{{ $p-&gt;buku-&gt;kategori-&gt;namaKategori }}</code>, status: <code>{{ $p-&gt;tglKembali ? 'Kembali' : 'Dipinjam' }}</code>. Gunakan <code>@forelse</code>.</li></ol>
+
+<h3>Soal 4 &mdash; Frontend Integration</h3>
+<ol><li>4a: <code>php artisan make:resource BukuResource</code>; <code>BukuResource::collection(Buku::with('kategori')-&gt;get())</code> di <code>routes/api.php</code> (prefiks <code>/api</code> otomatis). Detail: <code>Buku::with('kategori')-&gt;findOrFail($kodeBuku)</code> &rarr; 404 JSON otomatis (kirim header <code>Accept: application/json</code>). Uji di browser: <code>/api/buku</code>.</li>
+<li>4b: halaman <code>/katalog</code> dengan <code>Route::view</code>. Pola:
+<pre>fetch('/api/buku', {headers:{Accept:'application/json'}})
+  .then(r =&gt; { if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+  .then(({data}) =&gt; { semua = data; render(semua); })
+  .catch(e =&gt; status.textContent = 'Gagal memuat: ' + e.message);
+// filter: render(semua.filter(b =&gt; b.judul.toLowerCase().includes(q.toLowerCase())))
+// escape: ganti &amp; &lt; &gt; " ' sebelum innerHTML, atau pakai textContent</pre></li>
+<li>Uji kegagalan: matikan server/ubah URL sementara dan pastikan pesan error muncul (ambil screenshot).</li></ol>
+
+<h3>Soal 5 &mdash; Deployment (tertulis)</h3>
+<ul><li>5a: bandingkan lokal vs produksi: <code>APP_ENV=production</code>, <code>APP_DEBUG=false</code> (debug membocorkan jejak error/kredensial), <code>APP_KEY</code> terisi, <code>APP_URL</code> domain, DB user berhak terbatas (bukan root), <code>LOG_LEVEL=error</code>. <code>.env</code> tidak boleh di-commit.</li>
+<li>5b: Dockerfile (lihat contoh <code>../mini-sia/Dockerfile</code> untuk pola) dan urutan: <code>composer install --no-dev --optimize-autoloader</code> &rarr; <code>.env</code> &rarr; <code>key:generate</code> &rarr; <code>migrate --force</code> &rarr; <code>config:cache route:cache view:cache</code> &rarr; izin <code>storage</code> &amp; <code>bootstrap/cache</code>; <b>document root = public/</b>.</li>
+<li>Masalah umum: 500 setelah deploy &rarr; cek <code>storage/logs/laravel.log</code> dan izin folder; &ldquo;No application encryption key&rdquo; &rarr; <code>key:generate</code>; semua route 404 selain <code>/</code> &rarr; rewrite/document root salah; perubahan <code>.env</code> tak terbaca &rarr; <code>config:clear</code>.</li></ul>
+
+<h2 class="pb">4. Yang Perlu Diperhatikan</h2>
+<table><tr><th>Jebakan</th><th>Akibat / Solusi</th></tr>
+<tr><td>Lupa <code>@csrf</code></td><td>Error 419 Page Expired</td></tr>
+<tr><td>Lupa <code>@method('PUT'/'DELETE')</code></td><td>405 Method Not Allowed</td></tr>
+<tr><td>Lupa <code>use</code> controller di <code>routes/web.php</code></td><td>Class not found</td></tr>
+<tr><td>Migration anak lebih awal dari induk</td><td>Error foreign key; ubah timestamp nama file atau <code>migrate:fresh</code> setelah diurutkan</td></tr>
+<tr><td>PK string tanpa <code>$incrementing=false</code> / <code>$keyType='string'</code></td><td>PK terbaca 0/angka, relasi kosong</td></tr>
+<tr><td>Kolom tidak ada di <code>$fillable</code></td><td>Data tidak tersimpan / MassAssignmentException</td></tr>
+<tr><td>Panjang data factory melebihi kolom</td><td>Error saat seeding (&ldquo;Data too long&rdquo;)</td></tr>
+<tr><td>Seeder anak dipanggil sebelum induk</td><td>Gagal FK</td></tr>
+<tr><td>Ubah <code>.env</code> tapi tidak berpengaruh</td><td><code>php artisan config:clear</code></td></tr>
+<tr><td><code>fetch</code> pada 404/500</td><td>Tidak melempar error sendiri; periksa <code>r.ok</code></td></tr>
+<tr><td><code>innerHTML</code> memakai data mentah</td><td>Risiko XSS; escape atau <code>textContent</code></td></tr>
+<tr><td>N+1 query pada daftar peminjaman</td><td>Gunakan <code>with()</code></td></tr>
+<tr><td>Nama database/ZIP/PDF tidak memakai NIM</td><td>Kehilangan skor</td></tr></table>
+
+<h2>5. Yang Perlu Ditulis di Dokumen Word</h2>
+<p>Struktur dokumen (satu bagian per soal, urut nomor soal). Untuk <b>setiap sub-soal (a, b, c, ...)</b> tulis:</p>
+<ol><li><b>Judul</b>: nomor soal + ringkas tujuan (mis. &ldquo;2a. Migration&rdquo;).</li>
+<li><b>Perintah artisan</b> yang dijalankan (teks, boleh potongan terminal).</li>
+<li><b>Kode utama</b> sebagai teks (font monospace): migration <code>up()</code>, model + relasi, factory, seeder, controller, route, Blade/JS inti. Jangan hanya screenshot kode; potong kode panjang, tampilkan bagian yang relevan.</li>
+<li><b>Screenshot hasil</b>: halaman browser (dengan URL terlihat), tabel di phpMyAdmin, output JSON. Pastikan <b>nama/NIM</b> terlihat pada layout atau halaman hasil.</li>
+<li><b>Penjelasan 1&ndash;3 kalimat</b>: mengapa dikerjakan begitu (mis. &ldquo;induk dimigrate dulu agar FK valid&rdquo;).</li></ol>
+<p>Tambahan wajib:</p>
+<ul><li>Halaman judul: nama, NIM, mata kuliah, tanggal.</li>
+<li>Soal 2c: screenshot <code>count</code> tiap tabel (&ge; 10) dari phpMyAdmin atau tinker.</li>
+<li>Soal 4b: screenshot normal, hasil pencarian, dan kondisi error.</li>
+<li>Soal 5: seluruh isi <code>.env.production.example</code> dan <code>Dockerfile</code> sebagai teks, ditambah tabel alasan perubahan.</li>
+<li>Jangan menyertakan password/APP_KEY asli di dokumen.</li></ul>
+
+<h2>6. Checklist Akhir (5 menit terakhir)</h2>
+<ul><li>&#9744; <code>php artisan migrate:fresh --seed</code> berjalan tanpa error dari nol.</li>
+<li>&#9744; Semua halaman terbuka: <code>/form</code>, empat child, <code>/kategori</code>, daftar peminjaman, <code>/katalog</code>, <code>/api/buku</code>.</li>
+<li>&#9744; Nama database <code>db_[nim]</code>; nama ZIP dan PDF memakai NIM.</li>
+<li>&#9744; PDF dibuka ulang: kode terbaca, gambar tidak terpotong, urutan sesuai soal.</li>
+<li>&#9744; ZIP tanpa <code>vendor</code> dan <code>node_modules</code>; sertakan ekspor SQL database bila diminta.</li>
+<li>&#9744; Setiap sub-soal punya kode + screenshot + penjelasan.</li></ul>
+<p><b>Tip strategi:</b> bila terjebak lebih dari 8 menit pada satu sub-soal, tulis yang sudah jalan, tandai, lanjut soal berikutnya, kembali di waktu cadangan. Skor parsial lebih baik daripada satu soal sempurna dan sisanya kosong.</p>
+</body></html>
